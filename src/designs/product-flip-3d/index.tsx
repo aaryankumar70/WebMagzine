@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ShoppingBag, Star } from 'lucide-react';
+import { useLenis } from '../../hooks/useLenis';
 
 interface FlavorSpec {
   id: string;
@@ -13,6 +14,7 @@ interface FlavorSpec {
   accent: string;
   tagline: string;
   notes: string;
+  desc: string;
 }
 
 const FLAVORS: FlavorSpec[] = [
@@ -25,6 +27,7 @@ const FLAVORS: FlavorSpec[] = [
     accent: '#ef4444',
     tagline: 'SPARKLING BOTANICAL INFUSION',
     notes: 'WATERMELON · GARDEN MINT · 0G SUGAR',
+    desc: 'Crisp cold-pressed watermelon meets crushed Moroccan spearmint and gentle L-theanine for afternoon clarity.',
   },
   {
     id: 'grapefruit',
@@ -35,6 +38,7 @@ const FLAVORS: FlavorSpec[] = [
     accent: '#f43f5e',
     tagline: 'SUNBURST CITRUS SPARK',
     notes: 'RUBY GRAPEFRUIT · SEA SALT · SPARKLING',
+    desc: 'Bright Rio Red grapefruit balanced with flaky Mediterranean sea salt and sparkling alpine mineral water.',
   },
   {
     id: 'blueberry-yuzu',
@@ -44,7 +48,8 @@ const FLAVORS: FlavorSpec[] = [
     canStripe: '#312e81',
     accent: '#fde047',
     tagline: 'CRISP NORDIC TONIC',
-    notes: 'WILD BLUEBERRY · YUZU ZEST · ADAPT OGENS',
+    notes: 'WILD BLUEBERRY · YUZU ZEST · ADAPTOGENS',
+    desc: 'Wild Nordic bilberry infused with aromatic Kochi yuzu peel and zero-crash botanical adaptogens.',
   },
 ];
 
@@ -64,10 +69,9 @@ function createCanLabelTexture(
 
   if (botanicalArt && flavor.id === 'melon-mint') {
     ctx.drawImage(botanicalArt, 0, 0, w, h);
-    ctx.fillStyle = 'rgba(249, 250, 243, 0.25)';
+    ctx.fillStyle = 'rgba(249, 250, 243, 0.24)';
     ctx.fillRect(0, 0, w, h);
   } else {
-    // Rich curved multi-band wrap artwork
     ctx.fillStyle = flavor.canStripe;
     ctx.beginPath();
     ctx.moveTo(0, h * 0.18);
@@ -77,7 +81,6 @@ function createCanLabelTexture(
     ctx.closePath();
     ctx.fill();
 
-    // Organic citrus/berry slices
     for (let i = 0; i < 8; i++) {
       const cx = ((i + 0.5) / 8) * w;
       const cy = h * (0.28 + (i % 3) * 0.18);
@@ -96,12 +99,9 @@ function createCanLabelTexture(
     }
   }
 
-  // Front & back bold editorial label lockup
   for (const xCenter of [w * 0.25, w * 0.75]) {
     ctx.save();
     ctx.translate(xCenter, h * 0.5);
-
-    // Clean cream label plaque
     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.beginPath();
     ctx.roundRect(-230, -140, 460, 280, 28);
@@ -128,7 +128,6 @@ function createCanLabelTexture(
     ctx.fillStyle = 'rgba(17,17,17,0.55)';
     ctx.font = '500 14px "JetBrains Mono", monospace';
     ctx.fillText(flavor.notes, 0, 112);
-
     ctx.restore();
   }
 
@@ -140,26 +139,31 @@ function createCanLabelTexture(
 }
 
 export default function ProductFlip3D() {
+  useLenis(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const [flavorIdx, setFlavorIdx] = useState(0);
+  const [packSize, setPackSize] = useState<'12' | '24'>('12');
+  const [cartCount, setCartCount] = useState(0);
+  const [justAdded, setJustAdded] = useState(false);
+
   const spinStateRef = useRef({ angle: 0 });
   const targetFlavorIdxRef = useRef(0);
   const appliedTextureIdxRef = useRef(0);
   const labelTexturesRef = useRef<THREE.CanvasTexture[]>([]);
   const bodyMatRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
 
-  const stepFlavor = (dir: number) => {
-    const next = (targetFlavorIdxRef.current + dir + FLAVORS.length) % FLAVORS.length;
+  const jumpToFlavor = (next: number) => {
+    if (next === targetFlavorIdxRef.current) return;
+    const dir = next > targetFlavorIdxRef.current ? 1 : -1;
     targetFlavorIdxRef.current = next;
     setFlavorIdx(next);
 
     gsap.to(spinStateRef.current, {
       angle: spinStateRef.current.angle + dir * Math.PI * 2,
-      duration: 1.05,
+      duration: 1.0,
       ease: 'power3.inOut',
       onUpdate: () => {
         if (appliedTextureIdxRef.current !== targetFlavorIdxRef.current) {
-          // Swap texture cleanly mid-rotation when label seam crosses back side
           const mod = ((spinStateRef.current.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
           if (mod > Math.PI * 0.72 && mod < Math.PI * 1.35) {
             appliedTextureIdxRef.current = targetFlavorIdxRef.current;
@@ -186,6 +190,11 @@ export default function ProductFlip3D() {
     });
   };
 
+  const stepFlavor = (dir: number) => {
+    const next = (targetFlavorIdxRef.current + dir + FLAVORS.length) % FLAVORS.length;
+    jumpToFlavor(next);
+  };
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -194,7 +203,6 @@ export default function ProductFlip3D() {
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
     camera.position.set(0, 0.25, 6.4);
 
@@ -209,7 +217,6 @@ export default function ProductFlip3D() {
     renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
-    // Realistic HDR reflections for brushed aluminum rims & satin label sleeve
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
@@ -221,7 +228,6 @@ export default function ProductFlip3D() {
     const labelTextures = FLAVORS.map((f) => createCanLabelTexture(f));
     labelTexturesRef.current = labelTextures;
 
-    // Decode botanical artwork for crisp Melon & Mint sleeve
     const artImg = new Image();
     artImg.onload = () => {
       const upgraded = createCanLabelTexture(FLAVORS[0], artImg);
@@ -269,22 +275,9 @@ export default function ProductFlip3D() {
     const canGroup = new THREE.Group();
     canGroup.add(capMesh, labelMesh);
     canGroup.rotation.z = -0.18;
-    canGroup.position.y = -0.2;
+    canGroup.position.x = width >= 960 ? 0.9 : 0;
+    canGroup.position.y = -0.1;
     scene.add(canGroup);
-
-    let wheelCooldown = 0;
-    let rafId = 0;
-
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const now = performance.now();
-      if (now - wheelCooldown < 460) return;
-      if (Math.abs(e.deltaY) > 12 || Math.abs(e.deltaX) > 12) {
-        wheelCooldown = now;
-        const dir = (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) > 0 ? 1 : -1;
-        stepFlavor(dir);
-      }
-    };
 
     const onResize = () => {
       if (!container) return;
@@ -292,20 +285,19 @@ export default function ProductFlip3D() {
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
       camera.position.z = h < 660 ? 7.4 : w < 640 ? 7.8 : 6.4;
+      canGroup.position.x = w >= 960 ? 0.9 : 0;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
 
     onResize();
-    const dom = renderer.domElement;
-    dom.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', onResize);
 
+    let rafId = 0;
     const tick = (now: number) => {
       const t = now * 0.001;
-      canGroup.rotation.y = spinStateRef.current.angle + Math.sin(t * 1.1) * 0.14;
-      canGroup.position.y = -0.2 + Math.sin(t * 1.8) * 0.06;
-
+      canGroup.rotation.y = spinStateRef.current.angle + Math.sin(t * 1.1) * 0.16;
+      canGroup.position.y = -0.1 + Math.sin(t * 1.8) * 0.06;
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(tick);
     };
@@ -315,7 +307,6 @@ export default function ProductFlip3D() {
     return () => {
       cancelAnimationFrame(rafId);
       gsap.killTweensOf(spinStateRef.current);
-      dom.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
       bodyGeo.dispose();
       capGeo.dispose();
@@ -325,70 +316,239 @@ export default function ProductFlip3D() {
       envRT.dispose();
       pmrem.dispose();
       renderer.dispose();
-      if (dom.parentNode === container) {
-        container.removeChild(dom);
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
       }
     };
   }, []);
 
   const current = FLAVORS[flavorIdx];
+  const price = packSize === '12' ? '$36' : '$64';
+
+  const handleAddToCart = () => {
+    setCartCount((c) => c + 1);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1400);
+  };
 
   return (
-    <div
-      className="relative h-full w-full overflow-hidden transition-colors duration-700"
-      style={{ backgroundColor: current.bg }}
-    >
-      {/* Crisp Botanical / Packaging Decorative Backdrop */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <img
-          src="/assets/editorial-botanical.jpg"
-          alt=""
-          className="h-full w-full object-cover opacity-20 mix-blend-multiply transition-transform duration-700"
-          style={{ transform: `scale(1.1) rotate(${flavorIdx * 18}deg)` }}
-        />
-        <div
-          className="absolute inset-0 transition-opacity duration-700"
-          style={{
-            background: `radial-gradient(circle at 50% 52%, transparent 25%, ${current.bg} 82%)`,
-          }}
-        />
-      </div>
-
-      {/* Brand Wordmark Header */}
-      <div className="pointer-events-none fixed inset-x-0 top-14 z-20 flex flex-col items-center text-center">
-        <p className="font-mono-code text-[10px] font-semibold tracking-[0.26em] text-[#111111]/75">
-          {current.tagline}
-        </p>
-        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-[#111111] sm:text-4xl">
-          MANA
-        </h1>
-      </div>
-
-      {/* 3D Can Canvas */}
-      <div ref={containerRef} className="relative z-10 h-full w-full" />
-
-      {/* Flavor Selector Dock */}
-      <div className="fixed bottom-16 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3">
-        <button
-          type="button"
-          onClick={() => stepFlavor(-1)}
-          aria-label="Previous flavor"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] shadow-md transition hover:scale-105"
+    <div className="min-h-screen w-full bg-[#faf7f0] text-[#111111]">
+      {/* Beverage Brand Navbar */}
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-white/75 px-6 py-3.5 backdrop-blur-xl sm:px-12">
+        <span className="text-lg font-bold tracking-tight">MANA</span>
+        <nav className="hidden items-center gap-8 text-xs font-medium text-neutral-700 md:flex">
+          <a href="#flavors" className="hover:text-black">Flavors</a>
+          <a href="#ingredients" className="hover:text-black">Botanicals</a>
+          <a href="#bundles" className="hover:text-black">Shop Packs</a>
+        </nav>
+        <a
+          href="#bundles"
+          className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <div className="whitespace-nowrap rounded-full bg-[#111111] px-5 py-2 text-xs font-semibold tracking-wide text-white shadow-md">
-          {current.name}
+          <ShoppingBag className="h-3.5 w-3.5" />
+          <span>Cart ({cartCount})</span>
+        </a>
+      </header>
+
+      {/* SECTION 1: 3D Can Product Hero */}
+      <section
+        id="flavors"
+        className="relative flex min-h-screen w-full items-center overflow-hidden pt-16 transition-colors duration-700"
+        style={{ backgroundColor: current.bg }}
+      >
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <img
+            src="/assets/editorial-botanical.jpg"
+            alt=""
+            className="h-full w-full object-cover opacity-15 mix-blend-multiply transition-transform duration-700"
+            style={{ transform: `scale(1.1) rotate(${flavorIdx * 18}deg)` }}
+          />
         </div>
-        <button
-          type="button"
-          onClick={() => stepFlavor(1)}
-          aria-label="Next flavor"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111111] shadow-md transition hover:scale-105"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
+
+        <div ref={containerRef} className="pointer-events-none absolute inset-0 z-10" />
+
+        <div className="relative z-20 mx-auto w-full max-w-7xl px-6 py-16 sm:px-12">
+          <div className="max-w-lg">
+            <p className="font-mono-code text-[11px] font-semibold uppercase tracking-[0.26em] text-[#111111]/75">
+              {current.tagline}
+            </p>
+            <h1 className="mt-2 text-5xl font-bold leading-[0.96] tracking-tight sm:text-7xl">
+              {current.name}
+            </h1>
+            <p className="mt-4 text-sm leading-relaxed text-[#111111]/85 sm:text-base">
+              {current.desc}
+            </p>
+
+            {/* Flavor Flip Controls */}
+            <div className="mt-7 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => stepFlavor(-1)}
+                aria-label="Previous flavor"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-sm transition hover:scale-105"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="flex flex-wrap gap-1.5 rounded-full bg-black/10 p-1 backdrop-blur-sm">
+                {FLAVORS.map((f, idx) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => jumpToFlavor(idx)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      flavorIdx === idx ? 'bg-[#111111] text-white' : 'text-[#111111]/80 hover:text-black'
+                    }`}
+                  >
+                    {f.name}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => stepFlavor(1)}
+                aria-label="Next flavor"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-sm transition hover:scale-105"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-8 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="rounded-full bg-[#111111] px-6 py-3.5 text-xs font-bold text-white shadow-lg transition hover:bg-neutral-800"
+              >
+                {justAdded ? 'Added to Cart ✓' : `Add 12-Pack — $36`}
+              </button>
+              <a
+                href="#ingredients"
+                className="rounded-full bg-white/80 px-5 py-3.5 text-xs font-semibold text-black backdrop-blur-md transition hover:bg-white"
+              >
+                Nutrition &amp; Notes
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 2: Botanical Ingredients & Nutrition */}
+      <section id="ingredients" className="bg-[#faf7f0] py-24 px-6 sm:px-12">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="overflow-hidden rounded-3xl border border-black/10 lg:col-span-6">
+              <img
+                src="/assets/editorial-botanical.jpg"
+                alt="Fresh botanical ingredients illustration"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+            <div className="lg:col-span-6">
+              <p className="font-mono-code text-xs uppercase tracking-[0.22em] text-emerald-700">
+                PURE BOTANICAL CRAFT
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+                Real fruit. Zero sugar. Clean lift.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-neutral-600">
+                Brewed in small batches with cold-pressed orchard juices, mountain spring carbonation, and functional herbs for calm focus without caffeine jitters.
+              </p>
+
+              <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {[
+                  ['0 g', 'Added Sugar'],
+                  ['15', 'Calories'],
+                  ['80 mg', 'L-Theanine'],
+                  ['100%', 'Recyclable'],
+                ].map(([val, lbl]) => (
+                  <div key={lbl} className="rounded-2xl border border-black/10 bg-white p-4 text-center">
+                    <div className="text-2xl font-bold">{val}</div>
+                    <div className="mt-1 font-mono-code text-[10px] uppercase text-neutral-500">
+                      {lbl}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: Variety Bundle Builder & Customer Reviews */}
+      <section id="bundles" className="border-t border-black/10 bg-white py-24 px-6 sm:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <p className="font-mono-code text-xs uppercase tracking-[0.22em] text-neutral-500">
+                BUILD YOUR CASE
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+                Stock the fridge with MANA.
+              </h2>
+              <div className="mt-7 flex gap-3">
+                {(['12', '24'] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setPackSize(sz)}
+                    className={`flex-1 rounded-2xl border p-5 text-left transition ${
+                      packSize === sz
+                        ? 'border-black bg-[#111111] text-white'
+                        : 'border-black/15 bg-[#faf7f0] hover:border-black'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-base font-bold">{sz}-Pack Variety</span>
+                      <span className="font-mono-code text-sm font-bold">
+                        {sz === '12' ? '$36' : '$64'}
+                      </span>
+                    </div>
+                    <p className={`mt-1 text-xs ${packSize === sz ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                      {sz === '12' ? '4 cans of each signature flavor' : '8 cans each · Save 12% + Free Ship'}
+                    </p>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 py-4 text-xs font-bold text-white transition hover:bg-emerald-700"
+              >
+                {justAdded ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    <span>Added {packSize}-Pack to Cart</span>
+                  </>
+                ) : (
+                  <span>Order {packSize}-Pack Now — {price}</span>
+                )}
+              </button>
+            </div>
+
+            <div className="space-y-4 lg:col-span-5">
+              {[
+                ['“Replaced my 3pm espresso entirely. Melon & Mint tastes unreal chilled.”', 'Maya K. — Verified Buyer'],
+                ['“Finally a sparkling tonic that isn’t syrupy or fake.”', 'Daniel R. — Variety Pack Subscriber'],
+              ].map(([quote, author]) => (
+                <div key={author} className="rounded-2xl border border-black/10 bg-[#faf7f0] p-6">
+                  <div className="flex gap-1 text-amber-500">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                    ))}
+                  </div>
+                  <p className="mt-3 text-sm font-medium">{quote}</p>
+                  <p className="mt-2 font-mono-code text-[11px] text-neutral-500">{author}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <footer className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-black/10 pt-8 text-xs text-neutral-500 sm:flex-row sm:items-center">
+            <span className="font-bold text-black">MANA BOTANICALS © 2026</span>
+            <span>Los Angeles · Portland · Template #06 in WebMagazine</span>
+          </footer>
+        </div>
+      </section>
     </div>
   );
 }

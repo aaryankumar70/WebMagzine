@@ -1,38 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { Check, ArrowRight, Terminal } from 'lucide-react';
+import { useLenis } from '../../hooks/useLenis';
 
-interface EditionSection {
-  num: string;
-  tag: string;
-  title: string;
-  desc: string;
-  accent: string;
-  cards: Array<{
-    label: string;
-    metric: string;
-    detail: string;
-    img?: string;
-  }>;
-}
-
-const SECTIONS: EditionSection[] = [
+const SECTIONS = [
   {
     num: '01',
     tag: 'FOUNDATION',
     title: 'Exponential',
-    desc: 'High-density interface modules tilted along a single spatial axis with real DOM crispness.',
+    desc: 'High-density interface modules tilted along a single spatial axis with native DOM crispness.',
     accent: '#60a5fa',
     cards: [
       { label: 'HTML-in-Canvas', metric: '120 fps', detail: 'Zero-raster blur perspective compositing' },
       { label: 'Edge Telemetry', metric: '14 ms', detail: 'Global spatial sync across 310 PoPs' },
-      { label: 'Visual Specimen', metric: '4K', detail: 'Hardware-accelerated surface texture', img: '/assets/editorial-arch.jpg' },
+      { label: 'Spatial Gallery', metric: '4K Ready', detail: 'Hardware-accelerated surface texture', img: '/assets/editorial-arch.jpg' },
     ],
   },
   {
     num: '02',
     tag: 'COMMERCE AI',
     title: 'Agentic',
-    desc: 'Autonomous storefront panels suspended above the horizon grid with multi-layer depth.',
+    desc: 'Autonomous storefront panels suspended above the horizon grid with multi-layer depth parallax.',
     accent: '#38bdf8',
     cards: [
       { label: 'Catalog Routing', metric: '99.98%', detail: 'Real-time intent matching & checkout' },
@@ -52,42 +40,87 @@ const SECTIONS: EditionSection[] = [
       { label: 'Instant Actions', metric: '< 80ms', detail: 'Inline theme & layout mutation' },
     ],
   },
+];
+
+const API_TABS = [
   {
-    num: '04',
-    tag: 'PLATFORM',
-    title: 'Global Mesh',
-    desc: 'Every node connected across a deep cobalt-to-violet perspective plane.',
-    accent: '#f472b6',
-    cards: [
-      { label: 'Compute Fabric', metric: 'WebGPU', detail: 'Next-gen shader dispatch pipeline' },
-      { label: 'Iridescent Core', metric: 'Live GL', detail: 'Real-time studio reflections', img: '/assets/metalab-chrome.jpg' },
-      { label: 'Release Velocity', metric: '150+', detail: 'Platform primitives shipped in Vol. 01' },
-    ],
+    id: 'mcp',
+    label: 'Storefront MCP',
+    code: `import { createSpatialGraph } from '@nova-os/sdk';
+
+const storefront = await createSpatialGraph({
+  region: 'global-edge',
+  agenticCheckout: true,
+  canvasHydration: 'zero-copy',
+});`,
+  },
+  {
+    id: 'edge',
+    label: 'Edge Checkout',
+    code: `export async function authorizeSession(cartId: string) {
+  return nova.checkout.commit(cartId, {
+    latencyBudgetMs: 18,
+    settlement: 'instant',
+  });
+}`,
+  },
+  {
+    id: 'gpu',
+    label: 'WebGPU Surface',
+    code: `<SpatialStage tilt={54} depthFog="cobalt">
+  <EditionModule id="sidekick" elevateZ={48} />
+</SpatialStage>`,
+  },
+];
+
+const PLANS = [
+  {
+    name: 'Starter',
+    monthly: '$49',
+    annual: '$39',
+    desc: 'For emerging brands launching spatial storefronts.',
+    perks: ['Up to 100k edge requests/mo', 'Spatial checkout kit', '2 team seats'],
+  },
+  {
+    name: 'Scale',
+    monthly: '$199',
+    annual: '$159',
+    featured: true,
+    desc: 'For high-volume teams shipping custom AI commerce.',
+    perks: ['Unlimited edge PoPs', 'Sidekick Agentic MCP', 'WebGPU canvas pipeline', 'Priority SLA'],
+  },
+  {
+    name: 'Enterprise',
+    monthly: 'Custom',
+    annual: 'Custom',
+    desc: 'Dedicated multi-region compute & bespoke architecture.',
+    perks: ['Dedicated clusters', '99.995% uptime SLA', 'Solutions engineering'],
   },
 ];
 
 export default function PageFlythrough3D() {
+  useLenis(true);
+  const corridorRef = useRef<HTMLDivElement>(null);
   const starCanvasRef = useRef<HTMLCanvasElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [is3D, setIs3D] = useState(true);
-  const [tiltDeg, setTiltDeg] = useState(56);
-  const targetRef = useRef(0);
-  const currentRef = useRef(0);
+  const [tiltDeg, setTiltDeg] = useState(54);
+  const [activeTab, setActiveTab] = useState(0);
+  const [annual, setAnnual] = useState(true);
 
-  // Subtle ambient 3D constellation mesh behind the tilted page
+  // Ambient constellation canvas
   useEffect(() => {
     const canvas = starCanvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
     let rafId = 0;
 
-    const nodes = Array.from({ length: 48 }, () => ({
+    const nodes = Array.from({ length: 44 }, () => ({
       x: Math.random(),
       y: Math.random(),
-      vx: (Math.random() - 0.5) * 0.0003,
-      vy: (Math.random() - 0.5) * 0.0003,
-      r: 1 + Math.random() * 1.6,
+      vx: (Math.random() - 0.5) * 0.00025,
+      vy: (Math.random() - 0.5) * 0.00025,
+      r: 1 + Math.random() * 1.5,
     }));
 
     const resize = () => {
@@ -101,21 +134,17 @@ export default function PageFlythrough3D() {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-
       for (const n of nodes) {
         n.x = (n.x + n.vx + 1) % 1;
         n.y = (n.y + n.vy + 1) % 1;
       }
-
       ctx.strokeStyle = 'rgba(147, 197, 253, 0.14)';
       ctx.lineWidth = 1;
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
-          const dx = (nodes[i].x - nodes[j].x) * w;
-          const dy = (nodes[i].y - nodes[j].y) * h;
-          const d = Math.hypot(dx, dy);
-          if (d < 160) {
-            ctx.globalAlpha = (1 - d / 160) * 0.55;
+          const d = Math.hypot((nodes[i].x - nodes[j].x) * w, (nodes[i].y - nodes[j].y) * h);
+          if (d < 155) {
+            ctx.globalAlpha = (1 - d / 155) * 0.55;
             ctx.beginPath();
             ctx.moveTo(nodes[i].x * w, nodes[i].y * h);
             ctx.lineTo(nodes[j].x * w, nodes[j].y * h);
@@ -123,7 +152,6 @@ export default function PageFlythrough3D() {
           }
         }
       }
-
       ctx.globalAlpha = 0.7;
       ctx.fillStyle = '#bfdbfe';
       for (const n of nodes) {
@@ -132,7 +160,6 @@ export default function PageFlythrough3D() {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-
       rafId = requestAnimationFrame(draw);
     };
     rafId = requestAnimationFrame(draw);
@@ -143,41 +170,19 @@ export default function PageFlythrough3D() {
     };
   }, []);
 
+  // Native scroll-driven 3D corridor flight
   useEffect(() => {
-    let rafId = 0;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      targetRef.current = Math.min(Math.max(targetRef.current + e.deltaY * 0.0007, 0), 1);
+    const onScroll = () => {
+      const el = corridorRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const maxScroll = Math.max(el.offsetHeight - window.innerHeight, 1);
+      const p = Math.min(Math.max(-rect.top / maxScroll, 0), 1);
+      setScrollProgress(p);
     };
-
-    let touchStartY = 0;
-    const onTouchStart = (e: TouchEvent) => {
-      touchStartY = e.touches[0]?.clientY ?? 0;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      const y = e.touches[0]?.clientY ?? touchStartY;
-      const dy = touchStartY - y;
-      touchStartY = y;
-      targetRef.current = Math.min(Math.max(targetRef.current + dy * 0.0018, 0), 1);
-    };
-
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-
-    const tick = () => {
-      currentRef.current += (targetRef.current - currentRef.current) * 0.1;
-      setScrollProgress(currentRef.current);
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const toggleMode = () => {
@@ -185,156 +190,289 @@ export default function PageFlythrough3D() {
     setIs3D(next);
     const proxy = { deg: tiltDeg };
     gsap.to(proxy, {
-      deg: next ? 56 : 0,
+      deg: next ? 54 : 0,
       duration: 0.75,
       ease: 'power3.inOut',
       onUpdate: () => setTiltDeg(Math.round(proxy.deg)),
     });
   };
 
-  const travelY = -scrollProgress * 2280;
+  const travelY = -scrollProgress * 1650;
 
   return (
-    <div
-      className="relative h-full w-full overflow-hidden text-white select-none"
-      style={{
-        background:
-          'linear-gradient(180deg, #040b2c 0%, #0d2b88 42%, #2e1d7a 76%, #4c1d95 100%)',
-      }}
-    >
-      <canvas ref={starCanvasRef} className="pointer-events-none absolute inset-0" />
-
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-20 mx-auto flex max-w-6xl items-center justify-between px-6 sm:px-10">
-        <div>
-          <p className="font-mono-code text-[10px] uppercase tracking-[0.25em] text-blue-200/80">
-            SHOPIFY EDITIONS // 3D FLYTHROUGH
-          </p>
-          <h1 className="mt-0.5 text-lg font-semibold tracking-tight sm:text-xl">
-            Interactive Spatial Page Horizon
-          </h1>
+    <div className="min-h-screen w-full bg-[#05081a] text-white">
+      {/* SaaS Platform Navbar */}
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#05081a]/75 px-6 py-3.5 backdrop-blur-xl sm:px-12">
+        <div className="flex items-center gap-2.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-blue-400 shadow-[0_0_12px_#60a5fa]" />
+          <span className="text-sm font-bold tracking-tight">NOVA OS</span>
+          <span className="hidden rounded-full border border-blue-400/30 bg-blue-500/10 px-2.5 py-0.5 font-mono-code text-[10px] text-blue-300 sm:inline">
+            EDITIONS &apos;26
+          </span>
         </div>
-        <div className="rounded-full border border-white/15 bg-black/30 px-3 py-1 font-mono-code text-[11px] text-blue-200 backdrop-blur-md">
-          {Math.round(scrollProgress * 100)}% DEPTH
-        </div>
-      </div>
 
-      {/* Perspective Corridor */}
-      <div
-        ref={stageRef}
-        className="relative flex h-full w-full items-center justify-center"
-        style={{ perspective: '940px', perspectiveOrigin: '50% 24%' }}
+        <nav className="hidden items-center gap-8 text-xs font-medium text-blue-100/75 md:flex">
+          <a href="#corridor" className="hover:text-white">3D Editions</a>
+          <a href="#architecture" className="hover:text-white">Developer SDK</a>
+          <a href="#pricing" className="hover:text-white">Pricing</a>
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleMode}
+            className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 font-mono-code text-[11px] text-blue-100 transition hover:bg-white/20"
+          >
+            {is3D ? 'Flatten 2D' : 'Tilt 3D'}
+          </button>
+          <a
+            href="#pricing"
+            className="hidden rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#05081a] transition hover:bg-blue-100 sm:inline-flex"
+          >
+            Start Free
+          </a>
+        </div>
+      </header>
+
+      {/* SECTION 1: Sticky Scroll-Driven 3D Page Flythrough Corridor */}
+      <section
+        id="corridor"
+        ref={corridorRef}
+        className="relative h-[260vh] w-full"
+        style={{
+          background:
+            'linear-gradient(180deg, #040b2c 0%, #0d2b88 42%, #2e1d7a 76%, #05081a 100%)',
+        }}
       >
-        <div
-          className="relative w-full max-w-4xl origin-center px-6"
-          style={{
-            transformStyle: 'preserve-3d',
-            transform: `translateY(${is3D ? 110 : 60}px) rotateX(${tiltDeg}deg) translateY(${travelY}px)`,
-          }}
-        >
-          {/* Glowing Architectural Grid Floor */}
+        <div className="sticky top-0 h-screen w-full overflow-hidden">
+          <canvas ref={starCanvasRef} className="pointer-events-none absolute inset-0" />
+
+          {/* Hero Masthead Banner */}
+          <div className="pointer-events-none relative z-20 mx-auto max-w-5xl px-6 pt-24 text-center">
+            <p className="font-mono-code text-[11px] uppercase tracking-[0.26em] text-blue-200/80">
+              COMMERCE OPERATING SYSTEM · WINTER &apos;26
+            </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+              Built for exponential scale.
+            </h1>
+          </div>
+
           <div
-            className="pointer-events-none absolute -inset-x-20 -top-24 bottom-[-2700px] rounded-3xl border border-white/15"
-            style={{
-              backgroundColor: 'rgba(10, 28, 94, 0.45)',
-              backgroundImage:
-                'linear-gradient(rgba(147,197,253,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(147,197,253,0.14) 1px, transparent 1px)',
-              backgroundSize: '72px 72px',
-              transform: 'translateZ(-28px)',
-            }}
-          />
+            className="relative flex h-full w-full items-start justify-center pt-6"
+            style={{ perspective: '940px', perspectiveOrigin: '50% 24%' }}
+          >
+            <div
+              className="relative w-full max-w-4xl origin-center px-6"
+              style={{
+                transformStyle: 'preserve-3d',
+                transform: `translateY(${is3D ? 40 : 10}px) rotateX(${tiltDeg}deg) translateY(${travelY}px)`,
+              }}
+            >
+              <div
+                className="pointer-events-none absolute -inset-x-20 -top-16 bottom-[-2200px] rounded-3xl border border-white/15"
+                style={{
+                  backgroundColor: 'rgba(10, 28, 94, 0.45)',
+                  backgroundImage:
+                    'linear-gradient(rgba(147,197,253,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(147,197,253,0.14) 1px, transparent 1px)',
+                  backgroundSize: '72px 72px',
+                  transform: 'translateZ(-28px)',
+                }}
+              />
 
-          <div className="relative space-y-56 py-16" style={{ transformStyle: 'preserve-3d' }}>
-            {SECTIONS.map((sec) => (
-              <section
-                key={sec.num}
-                className="relative rounded-3xl border border-white/20 bg-slate-950/55 p-7 backdrop-blur-xl shadow-[0_35px_95px_rgba(0,0,0,0.5)] sm:p-10"
-                style={{ transformStyle: 'preserve-3d' }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-code text-[11px] tracking-[0.24em] text-blue-200">
-                    {sec.num} · {sec.tag}
-                  </span>
-                  <span
-                    className="h-2.5 w-2.5 rounded-full shadow-[0_0_12px_currentColor]"
-                    style={{ backgroundColor: sec.accent, color: sec.accent }}
-                  />
-                </div>
-
-                <h2
-                  className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl"
-                  style={{ transform: 'translateZ(28px)' }}
-                >
-                  {sec.title}
-                </h2>
-                <p
-                  className="mt-2.5 max-w-xl text-sm text-blue-100/85 sm:text-base"
-                  style={{ transform: 'translateZ(18px)' }}
-                >
-                  {sec.desc}
-                </p>
-
-                {/* Elevated Bento Sub-Cards */}
-                <div
-                  className="mt-7 grid gap-4 sm:grid-cols-3"
-                  style={{ transformStyle: 'preserve-3d', transform: 'translateZ(46px)' }}
-                >
-                  {sec.cards.map((card) => (
-                    <div
-                      key={card.label}
-                      className="group overflow-hidden rounded-2xl border border-white/20 bg-slate-900/80 p-4 transition hover:border-white/50"
-                    >
-                      {card.img && (
-                        <div className="mb-3 h-24 w-full overflow-hidden rounded-xl border border-white/10">
-                          <img
-                            src={card.img}
-                            alt={card.label}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      )}
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono-code text-[10px] uppercase tracking-wider text-blue-200/75">
-                          {card.label}
-                        </span>
-                        <span
-                          className="text-sm font-bold"
-                          style={{ color: sec.accent }}
-                        >
-                          {card.metric}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs text-slate-300">{card.detail}</p>
+              <div className="relative space-y-44 py-8" style={{ transformStyle: 'preserve-3d' }}>
+                {SECTIONS.map((sec) => (
+                  <div
+                    key={sec.num}
+                    className="relative rounded-3xl border border-white/20 bg-slate-950/60 p-7 backdrop-blur-xl shadow-[0_35px_95px_rgba(0,0,0,0.5)] sm:p-10"
+                    style={{ transformStyle: 'preserve-3d' }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono-code text-[11px] tracking-[0.24em] text-blue-200">
+                        {sec.num} · {sec.tag}
+                      </span>
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: sec.accent }}
+                      />
                     </div>
-                  ))}
-                </div>
-              </section>
-            ))}
+
+                    <h2
+                      className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl"
+                      style={{ transform: 'translateZ(28px)' }}
+                    >
+                      {sec.title}
+                    </h2>
+                    <p
+                      className="mt-2 max-w-xl text-sm text-blue-100/85"
+                      style={{ transform: 'translateZ(18px)' }}
+                    >
+                      {sec.desc}
+                    </p>
+
+                    <div
+                      className="mt-7 grid gap-4 sm:grid-cols-3"
+                      style={{ transformStyle: 'preserve-3d', transform: 'translateZ(46px)' }}
+                    >
+                      {sec.cards.map((card) => (
+                        <div
+                          key={card.label}
+                          className="overflow-hidden rounded-2xl border border-white/20 bg-slate-900/85 p-4"
+                        >
+                          {card.img && (
+                            <div className="mb-3 h-24 w-full overflow-hidden rounded-xl border border-white/10">
+                              <img
+                                src={card.img}
+                                alt={card.label}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          )}
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-mono-code text-[10px] uppercase tracking-wider text-blue-200/75">
+                              {card.label}
+                            </span>
+                            <span className="text-sm font-bold" style={{ color: sec.accent }}>
+                              {card.metric}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-xs text-slate-300">{card.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Controls */}
-      <div className="fixed bottom-16 right-6 z-30 flex items-center gap-2 rounded-2xl border border-white/15 bg-black/55 p-2 text-xs backdrop-blur-md">
-        <button
-          type="button"
-          onClick={toggleMode}
-          className="rounded-xl bg-white px-3 py-1.5 font-mono-code text-[11px] font-semibold text-black transition hover:bg-blue-100"
-        >
-          {is3D ? 'Flatten 2D' : 'Tilt 3D'}
-        </button>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          value={scrollProgress}
-          onChange={(e) => {
-            targetRef.current = parseFloat(e.target.value);
-          }}
-          className="w-24 accent-blue-400"
-          aria-label="Flight depth"
-        />
-      </div>
+      {/* SECTION 2: Interactive Developer Architecture */}
+      <section id="architecture" className="bg-[#070b22] py-24 px-6 sm:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-5">
+              <p className="font-mono-code text-xs uppercase tracking-[0.24em] text-blue-400">
+                DEVELOPER INFRASTRUCTURE
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">
+                Ship spatial apps in minutes.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-slate-300">
+                Zero hydration penalty. Compose DOM components, WebGPU canvases, and autonomous checkout graphs inside one unified SDK.
+              </p>
+              <div className="mt-6 flex flex-col gap-2">
+                {API_TABS.map((tab, idx) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(idx)}
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold transition ${
+                      activeTab === idx
+                        ? 'border-blue-400/50 bg-blue-500/15 text-white'
+                        : 'border-white/10 bg-white/[0.02] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-white/15 bg-[#040614] p-6 shadow-2xl lg:col-span-7">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2 font-mono-code text-xs text-blue-300">
+                  <Terminal className="h-3.5 w-3.5" />
+                  <span>{API_TABS[activeTab].label}</span>
+                </div>
+                <span className="font-mono-code text-[10px] text-emerald-400">EDGE READY · 11ms</span>
+              </div>
+              <pre className="mt-5 overflow-x-auto font-mono-code text-xs leading-relaxed text-blue-100">
+                <code>{API_TABS[activeTab].code}</code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: SaaS Pricing + Footer */}
+      <section id="pricing" className="border-t border-white/10 bg-[#05081a] py-24 px-6 sm:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col items-center text-center">
+            <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
+              Predictable scale pricing
+            </h2>
+            <div className="mt-5 flex items-center gap-2 rounded-full border border-white/15 bg-white/5 p-1">
+              <button
+                type="button"
+                onClick={() => setAnnual(false)}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                  !annual ? 'bg-white text-black' : 'text-slate-300'
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                type="button"
+                onClick={() => setAnnual(true)}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                  annual ? 'bg-white text-black' : 'text-slate-300'
+                }`}
+              >
+                Annual (Save 20%)
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {PLANS.map((plan) => (
+              <div
+                key={plan.name}
+                className={`flex flex-col justify-between rounded-3xl border p-8 ${
+                  plan.featured
+                    ? 'border-blue-400/60 bg-blue-950/35 shadow-[0_0_60px_rgba(59,130,246,0.18)]'
+                    : 'border-white/10 bg-white/[0.03]'
+                }`}
+              >
+                <div>
+                  <h3 className="text-lg font-semibold">{plan.name}</h3>
+                  <p className="mt-1.5 text-xs text-slate-400">{plan.desc}</p>
+                  <div className="mt-6 text-4xl font-bold tracking-tight">
+                    {annual ? plan.annual : plan.monthly}
+                    {plan.monthly !== 'Custom' && (
+                      <span className="text-sm font-normal text-slate-400"> /mo</span>
+                    )}
+                  </div>
+                  <ul className="mt-6 space-y-3 border-t border-white/10 pt-6">
+                    {plan.perks.map((perk) => (
+                      <li key={perk} className="flex items-center gap-2.5 text-xs text-slate-200">
+                        <Check className="h-3.5 w-3.5 text-blue-400" />
+                        <span>{perk}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  className={`mt-8 w-full rounded-full py-3 text-xs font-semibold transition ${
+                    plan.featured
+                      ? 'bg-white text-black hover:bg-blue-100'
+                      : 'border border-white/20 text-white hover:bg-white/10'
+                  }`}
+                >
+                  {plan.monthly === 'Custom' ? 'Contact Sales' : 'Launch Workspace'}
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <footer className="mt-24 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs text-slate-400 sm:flex-row sm:items-center">
+            <span className="font-semibold text-white">NOVA OS COMMERCE © 2026</span>
+            <span>San Francisco · Ottawa · Tokyo · Template #02 in WebMagazine</span>
+          </footer>
+        </div>
+      </section>
     </div>
   );
 }

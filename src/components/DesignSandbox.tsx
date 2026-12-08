@@ -1,5 +1,13 @@
-import { lazy, Suspense, useMemo, useState, type ComponentType, type LazyExoticComponent } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Code2, RotateCcw } from 'lucide-react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentType,
+  type LazyExoticComponent,
+} from 'react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Code2, EyeOff, Eye, RotateCcw } from 'lucide-react';
 import type { DesignEntry } from '../types/design';
 import { CodeDrawer } from './CodeDrawer';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -32,20 +40,17 @@ export function DesignSandbox({
 }: DesignSandboxProps) {
   const [remountKey, setRemountKey] = useState(0);
   const [codeOpen, setCodeOpen] = useState(false);
+  const [hudCollapsed, setHudCollapsed] = useState(false);
 
-  const ActiveComponent = useMemo(
-    () => design.loadComponent,
-    [design],
-  );
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [design.id, remountKey]);
 
-  // Lazy wrapper memoized per design
+  const ActiveComponent = useMemo(() => design.loadComponent, [design]);
+
   const LazyPreview = useMemo(() => {
-    const modLoader = ActiveComponent;
-    // React.lazy expects a factory returning { default }
-    return (
-      // eslint-disable-next-line react-hooks/static-components
-      ReactLazyCache.get(design.id, modLoader)
-    );
+    // eslint-disable-next-line react-hooks/static-components
+    return ReactLazyCache.get(design.id, ActiveComponent);
   }, [design.id, ActiveComponent]);
 
   const currentIdx = designs.findIndex((d) => d.id === design.id);
@@ -54,96 +59,87 @@ export function DesignSandbox({
 
   const isDark = design.surfaceBg === 'dark';
 
-  const pillSurface = isDark
-    ? 'bg-black/60 text-white border-white/15 backdrop-blur-md'
-    : 'bg-white/80 text-[#111111] border-black/15 backdrop-blur-md shadow-sm';
-
-  const btnHover = isDark ? 'hover:bg-white/15' : 'hover:bg-black/10';
-
   return (
-    <div className="relative h-screen w-screen overflow-hidden">
-      {/* Top Minimal Sandbox Chrome */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-3 sm:px-6">
-        <div className="pointer-events-auto flex items-center gap-2">
+    <div className="relative min-h-screen w-full overflow-x-clip">
+      {/* Unobtrusive Floating Vault Switcher Pill (bottom-left so template's top navbar is 100% unobstructed) */}
+      <div className="fixed bottom-5 left-5 z-50 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0e0f13]/85 p-1.5 text-white shadow-[0_12px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-opacity">
+        {hudCollapsed ? (
           <button
             type="button"
-            onClick={onBack}
-            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition ${pillSurface} ${btnHover}`}
+            onClick={() => setHudCollapsed(false)}
+            title="Show WebMagazine controls"
+            className="flex h-7 items-center gap-1.5 rounded-full px-2.5 font-mono-code text-[11px] font-semibold text-neutral-200 transition hover:bg-white/15"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Cylinder Hub</span>
+            <Eye className="h-3.5 w-3.5" />
+            <span>WM #{design.issueNumber}</span>
           </button>
-
-          <div
-            className={`hidden items-center gap-2 rounded-full border px-3.5 py-2 text-xs md:inline-flex ${pillSurface}`}
-          >
-            <span className="font-mono-code font-semibold opacity-70">
-              #{design.issueNumber}
-            </span>
-            <span className="font-semibold">{design.title}</span>
-            <span className="opacity-45">/</span>
-            <span className="opacity-70">{design.inspiration}</span>
-          </div>
-        </div>
-
-        <div className="pointer-events-auto flex items-center gap-2">
-          <div className={`flex items-center rounded-full border p-0.5 ${pillSurface}`}>
+        ) : (
+          <>
             <button
               type="button"
-              onClick={() => onNavigate(prevDesign.id)}
-              title={`Previous: ${prevDesign.title}`}
-              className={`rounded-full p-1.5 transition ${btnHover}`}
+              onClick={onBack}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-200 transition hover:bg-white/15"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Hub</span>
             </button>
-            <span className="px-2 font-mono-code text-[11px] opacity-80">
-              {currentIdx + 1}/{designs.length}
-            </span>
+
+            <div className="h-3.5 w-px bg-white/15" />
+
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={() => onNavigate(prevDesign.id)}
+                title={`Previous: ${prevDesign.title}`}
+                className="rounded-full p-1.5 text-neutral-300 transition hover:bg-white/15 hover:text-white"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span className="px-1.5 font-mono-code text-[11px] text-neutral-300">
+                {design.issueNumber}/{designs.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate(nextDesign.id)}
+                title={`Next: ${nextDesign.title}`}
+                className="rounded-full p-1.5 text-neutral-300 transition hover:bg-white/15 hover:text-white"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => onNavigate(nextDesign.id)}
-              title={`Next: ${nextDesign.title}`}
-              className={`rounded-full p-1.5 transition ${btnHover}`}
+              onClick={() => setRemountKey((k) => k + 1)}
+              title="Reset template"
+              className="rounded-full p-1.5 text-neutral-300 transition hover:bg-white/15 hover:text-white"
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setRemountKey((k) => k + 1)}
-            title="Reset effect"
-            className={`inline-flex items-center justify-center rounded-full border p-2 transition ${pillSurface} ${btnHover}`}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setCodeOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-neutral-200"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>Code</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setCodeOpen(true)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
-              isDark
-                ? 'border-white bg-white text-black hover:bg-neutral-200'
-                : 'border-black bg-[#111111] text-white hover:bg-neutral-800'
-            }`}
-          >
-            <Code2 className="h-3.5 w-3.5" />
-            <span>Code</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Bottom Interaction Hint */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-        <div
-          className={`rounded-full border px-4 py-1.5 font-mono-code text-[11px] tracking-wide ${pillSurface}`}
-        >
-          {design.interactionHint}
-        </div>
+            <button
+              type="button"
+              onClick={() => setHudCollapsed(true)}
+              title="Hide controls for clean preview"
+              className="rounded-full p-1.5 text-neutral-400 transition hover:bg-white/15 hover:text-white"
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Isolated Effect Viewport */}
-      <main key={`${design.id}-${remountKey}`} className="h-full w-full">
+      {/* Full-Page Scrollable Website Template */}
+      <main key={`${design.id}-${remountKey}`} className="min-h-screen w-full">
         <ErrorBoundary
           fallbackTitle={`Failed to render ${design.title}`}
           onReset={() => setRemountKey((k) => k + 1)}
@@ -151,11 +147,11 @@ export function DesignSandbox({
           <Suspense
             fallback={
               <div
-                className={`flex h-full w-full items-center justify-center font-mono-code text-xs uppercase tracking-[0.2em] ${
+                className={`flex h-screen w-full items-center justify-center font-mono-code text-xs uppercase tracking-[0.2em] ${
                   isDark ? 'bg-[#0b0b0e] text-neutral-400' : 'bg-[#f4f3ef] text-neutral-500'
                 }`}
               >
-                Initializing {design.title}...
+                Loading {design.title}...
               </div>
             }
           >

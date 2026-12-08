@@ -1,49 +1,51 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { ArrowUpRight } from 'lucide-react';
+import { useLenis } from '../../hooks/useLenis';
 
 interface StudioCardSpec {
   num: string;
   title: string;
   client: string;
+  scope: string;
   img: string;
 }
 
 const CARDS: StudioCardSpec[] = [
   {
-    num: '1',
+    num: '01',
     title: 'Canary Islands x Expedia',
     client: 'INTERACTIVE EXPEDITION',
+    scope: 'Art Direction · WebGL · Motion',
     img: '/assets/editorial-coastal.jpg',
   },
   {
-    num: '2',
+    num: '02',
     title: 'Pavilion Archive',
-    client: 'ARCHITECTURAL DIRECTION',
+    client: 'ARCHITECTURAL MONOGRAPH',
+    scope: 'Digital Editorial · Type Design',
     img: '/assets/editorial-arch.jpg',
   },
   {
-    num: '3',
+    num: '03',
     title: 'Precision Hardware',
-    client: 'INDUSTRIAL DESIGN & WEBGL',
+    client: 'INDUSTRIAL DESIGN & 3D',
+    scope: 'Product Launch · Shaders',
     img: '/assets/editorial-object.jpg',
   },
   {
-    num: '4',
+    num: '04',
     title: 'Boba & Botanicals',
     client: 'PACKAGING & MOTION',
+    scope: '3D Packaging · E-Commerce',
     img: '/assets/editorial-botanical.jpg',
   },
   {
-    num: '5',
+    num: '05',
     title: 'Chrome Studies',
     client: 'IRIDESCENT BRAND SYSTEM',
+    scope: 'Identity · Creative Coding',
     img: '/assets/metalab-chrome.jpg',
-  },
-  {
-    num: '6',
-    title: 'Circuit Portrait',
-    client: 'MOTORSPORT EDITORIAL',
-    img: '/assets/lando-front.jpg',
   },
 ];
 
@@ -53,20 +55,19 @@ function createGenieCardTexture(
   photo?: HTMLImageElement,
 ): THREE.CanvasTexture {
   const w = 1024;
-  const h = 800;
+  const h = 760;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  // Warm museum paper card
-  ctx.fillStyle = '#f3f2ed';
+  ctx.fillStyle = '#f2f1ec';
   ctx.fillRect(0, 0, w, h);
 
-  const imgX = 42;
-  const imgY = 42;
-  const imgW = w - 84;
-  const imgH = h * 0.56;
+  const imgX = 40;
+  const imgY = 40;
+  const imgW = w - 80;
+  const imgH = h * 0.57;
 
   if (photo) {
     const imgRatio = photo.naturalWidth / Math.max(photo.naturalHeight, 1);
@@ -88,28 +89,19 @@ function createGenieCardTexture(
     ctx.fillRect(imgX, imgY, imgW, imgH);
   }
 
-  // Editorial index top-right under image
   ctx.fillStyle = '#111111';
-  ctx.font = '500 24px "JetBrains Mono", monospace';
+  ctx.font = '500 22px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
-  ctx.fillText(`0${card.num}`, w - 46, imgY + imgH + 54);
+  ctx.fillText(card.num, w - 44, imgY + imgH + 54);
   ctx.textAlign = 'left';
 
-  // Bold Instrument Serif title
   ctx.fillStyle = '#111111';
-  ctx.font = '600 66px "Instrument Serif", Georgia, serif';
-  ctx.fillText(card.title, 44, imgY + imgH + 124);
+  ctx.font = '600 60px "Instrument Serif", Georgia, serif';
+  ctx.fillText(card.title, 42, imgY + imgH + 116);
 
-  ctx.fillStyle = 'rgba(17,17,17,0.55)';
-  ctx.font = '500 18px "JetBrains Mono", monospace';
-  ctx.fillText(card.client, 46, imgY + imgH + 174);
-
-  ctx.strokeStyle = 'rgba(17,17,17,0.14)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(44, h - 42);
-  ctx.lineTo(w - 44, h - 42);
-  ctx.stroke();
+  ctx.fillStyle = 'rgba(17,17,17,0.56)';
+  ctx.font = '500 17px "JetBrains Mono", monospace';
+  ctx.fillText(`${card.client}  ·  ${card.scope}`, 44, imgY + imgH + 162);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -128,16 +120,14 @@ const GENIE_VERT = /* glsl */ `
     vVel = uVelocity;
     vec3 pos = position;
 
-    // Mac Genie curved inward pinch proportional to scroll velocity
     float dir = sign(uVelocity);
-    float strength = min(abs(uVelocity) * 1.45, 0.58);
-
+    float strength = min(abs(uVelocity) * 1.4, 0.56);
     float t = uv.y;
     float curve = dir >= 0.0
       ? pow(1.0 - t, 1.35) * sin(t * 2.55)
       : pow(t, 1.35) * sin((1.0 - t) * 2.55);
 
-    float pinch = 1.0 - strength * clamp(curve * 1.45, 0.0, 0.72);
+    float pinch = 1.0 - strength * clamp(curve * 1.45, 0.0, 0.7);
     pos.x *= pinch;
     pos.z -= strength * sin(t * 3.14159) * 0.2;
 
@@ -145,7 +135,6 @@ const GENIE_VERT = /* glsl */ `
   }
 `;
 
-// Codrops-inspired velocity chromatic micro-shift on active scroll
 const GENIE_FRAG = /* glsl */ `
   uniform sampler2D uMap;
   varying vec2 vUv;
@@ -161,11 +150,15 @@ const GENIE_FRAG = /* glsl */ `
 `;
 
 export default function GenieScroll() {
-  const containerRef = useRef<HTMLDivElement>(null);
+  useLenis(true);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const canvasHostRef = useRef<HTMLDivElement>(null);
+  const [activeProject, setActiveProject] = useState(CARDS[0]);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+    const container = canvasHostRef.current;
+    const track = trackRef.current;
+    if (!container || !track) return;
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
@@ -184,16 +177,13 @@ export default function GenieScroll() {
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
-    const cardW = 3.55;
-    const cardH = 2.78;
-    const gap = 0.42;
+    const cardW = 3.6;
+    const cardH = 2.68;
+    const gap = 0.45;
     const step = cardH + gap;
     const cardGeo = new THREE.PlaneGeometry(cardW, cardH, 32, 40);
 
-    const sharedUniforms = {
-      uVelocity: { value: 0 },
-    };
-
+    const sharedUniforms = { uVelocity: { value: 0 } };
     const textures: THREE.CanvasTexture[] = [];
     const materials: THREE.ShaderMaterial[] = [];
     const meshes: THREE.Mesh[] = [];
@@ -215,7 +205,6 @@ export default function GenieScroll() {
       scene.add(mesh);
       meshes.push(mesh);
 
-      // Hydrate with crisp editorial photography
       const img = new Image();
       img.onload = () => {
         const hydrated = createGenieCardTexture(card, maxAniso, img);
@@ -226,30 +215,17 @@ export default function GenieScroll() {
       img.src = card.img;
     });
 
+    const maxTravel = (CARDS.length - 1) * step;
     let targetScroll = 0;
     let currentScroll = 0;
     let smoothVelocity = 0;
-    const maxScroll = (CARDS.length - 1) * step;
+    let lastActiveIdx = 0;
 
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      targetScroll = THREE.MathUtils.clamp(targetScroll + e.deltaY * 0.0045, 0, maxScroll);
-    };
-
-    let dragging = false;
-    let lastY = 0;
-    const onPointerDown = (e: PointerEvent) => {
-      dragging = true;
-      lastY = e.clientY;
-    };
-    const onPointerMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      const dy = lastY - e.clientY;
-      lastY = e.clientY;
-      targetScroll = THREE.MathUtils.clamp(targetScroll + dy * 0.012, 0, maxScroll);
-    };
-    const onPointerUp = () => {
-      dragging = false;
+    const onScroll = () => {
+      const rect = track.getBoundingClientRect();
+      const maxPx = Math.max(track.offsetHeight - window.innerHeight, 1);
+      const progress = Math.min(Math.max(-rect.top / maxPx, 0), 1);
+      targetScroll = progress * maxTravel;
     };
 
     const onResize = () => {
@@ -257,26 +233,20 @@ export default function GenieScroll() {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
-      camera.position.z = w < 640 ? 9.5 : 7.2;
+      camera.position.z = w < 640 ? 9.6 : 7.2;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
 
     onResize();
-    const dom = renderer.domElement;
-    dom.addEventListener('wheel', onWheel, { passive: false });
-    dom.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
 
-    // Subtle opening Genie pulse
-    targetScroll = step * 0.42;
     let rafId = 0;
-
     const tick = () => {
       const prev = currentScroll;
-      currentScroll += (targetScroll - currentScroll) * 0.1;
+      currentScroll += (targetScroll - currentScroll) * 0.12;
       const rawVel = currentScroll - prev;
       smoothVelocity += (rawVel * 4.8 - smoothVelocity) * 0.22;
 
@@ -286,43 +256,116 @@ export default function GenieScroll() {
         meshes[i].position.y = currentScroll - i * step;
       }
 
+      const nearest = Math.min(Math.max(Math.round(currentScroll / step), 0), CARDS.length - 1);
+      if (nearest !== lastActiveIdx) {
+        lastActiveIdx = nearest;
+        setActiveProject(CARDS[nearest]);
+      }
+
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(tick);
     };
-
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
-      dom.removeEventListener('wheel', onWheel);
-      dom.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       cardGeo.dispose();
       textures.forEach((t) => t.dispose());
       materials.forEach((m) => m.dispose());
       renderer.dispose();
-      if (dom.parentNode === container) {
-        container.removeChild(dom);
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement);
       }
     };
   }, []);
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0b0b0d] text-[#f2f1ec]">
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-20 flex items-center justify-between px-6 sm:px-10">
-        <div>
-          <p className="font-mono-code text-[10px] uppercase tracking-[0.24em] text-neutral-400">
-            THREE HUNDRED // DIGITAL STUDIO
-          </p>
-        </div>
-        <div className="hidden font-mono-code text-[10px] uppercase tracking-[0.2em] text-neutral-500 sm:block">
-          ABOUT · WORK · ARCHIVE
-        </div>
-      </div>
+    <div className="min-h-screen w-full bg-[#0b0b0d] text-[#f2f1ec]">
+      {/* Editorial Studio Navbar */}
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#0b0b0d]/80 px-6 py-3.5 backdrop-blur-xl sm:px-12">
+        <span className="font-mono-code text-xs font-semibold uppercase tracking-[0.2em]">
+          Three Hundred
+        </span>
+        <nav className="hidden items-center gap-8 text-xs text-neutral-400 md:flex">
+          <a href="#feed" className="hover:text-white">Work</a>
+          <a href="#practice" className="hover:text-white">Practice</a>
+          <a href="#roster" className="hover:text-white">Clients</a>
+        </nav>
+        <a
+          href="#practice"
+          className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-medium transition hover:bg-white hover:text-black"
+        >
+          Inquiries
+        </a>
+      </header>
 
-      <div ref={containerRef} className="h-full w-full cursor-ns-resize" />
+      {/* SECTION 1: Editorial Studio Masthead */}
+      <section className="mx-auto flex min-h-[72vh] max-w-6xl flex-col justify-end px-6 pt-28 pb-16 sm:px-12">
+        <p className="font-mono-code text-xs uppercase tracking-[0.25em] text-neutral-400">
+          DIGITAL DESIGN &amp; MOTION PRACTICE
+        </p>
+        <h1 className="mt-4 text-5xl font-normal leading-[0.98] tracking-tight sm:text-8xl font-serif-editorial">
+          Crafting digital artifacts with{' '}
+          <span className="italic text-neutral-400">kinetic weight.</span>
+        </h1>
+        <p className="mt-6 max-w-lg text-sm leading-relaxed text-neutral-400">
+          Scroll down to glide through our selected monographs—cards deform organically with scroll velocity before settling into print clarity.
+        </p>
+      </section>
+
+      {/* SECTION 2: Sticky Scroll-Driven Genie Feed */}
+      <section id="feed" ref={trackRef} className="relative h-[320vh] w-full">
+        <div className="sticky top-0 h-screen w-full overflow-hidden">
+          <div ref={canvasHostRef} className="h-full w-full" />
+
+          {/* Floating Active Monograph Indicator */}
+          <div className="pointer-events-none fixed bottom-6 right-6 z-30 hidden items-center gap-3 rounded-full border border-white/15 bg-black/75 px-4 py-2 backdrop-blur-md sm:flex">
+            <span className="font-mono-code text-xs text-neutral-400">{activeProject.num}</span>
+            <span className="text-xs font-semibold">{activeProject.title}</span>
+            <ArrowUpRight className="h-3.5 w-3.5 text-neutral-400" />
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: Practice Philosophy & Client Index */}
+      <section id="practice" className="border-t border-white/10 bg-[#101013] py-24 px-6 sm:px-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid gap-12 md:grid-cols-3">
+            {[
+              ['01 / Direction', 'Visual identities rooted in editorial typography, tactile film grain, and quiet luxury restraint.'],
+              ['02 / Interaction', 'Custom WebGL shaders, scroll-velocity deformations, and fluid cursor physics built from scratch.'],
+              ['03 / Production', 'Accessible, blazing-fast TypeScript architectures engineered for modern global brands.'],
+            ].map(([title, body]) => (
+              <div key={title}>
+                <h3 className="font-mono-code text-xs uppercase tracking-[0.2em] text-neutral-400">
+                  {title}
+                </h3>
+                <p className="mt-3 text-base leading-relaxed text-neutral-200">{body}</p>
+              </div>
+            ))}
+          </div>
+
+          <div id="roster" className="mt-20 border-t border-white/10 pt-12">
+            <p className="font-mono-code text-xs uppercase tracking-[0.22em] text-neutral-500">
+              SELECTED PARTNERS
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-4 text-2xl font-serif-editorial sm:grid-cols-3 md:grid-cols-6">
+              {['Expedia', 'Rimowa', 'Aesop', 'Polestar', 'Leica', 'Google Lab'].map((brand) => (
+                <span key={brand} className="text-neutral-300 transition hover:text-white">
+                  {brand}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <footer className="mt-20 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-8 text-xs text-neutral-500 sm:flex-row sm:items-center">
+            <span className="font-semibold text-white">THREE HUNDRED STUDIO © 2026</span>
+            <span>New York · London · Template #05 in WebMagazine</span>
+          </footer>
+        </div>
+      </section>
     </div>
   );
 }

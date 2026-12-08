@@ -62,12 +62,15 @@ function drawImageCover(
 
 const MOTIF_IMAGES: Partial<Record<PreviewMotif, string>> = {
   'liquid-split': '/assets/lando-front.jpg',
-  'genie-cards': '/assets/editorial-arch.jpg',
+  'flythrough-grid': '/assets/editorial-arch.jpg',
+  'physics-crosses': '/assets/editorial-object.jpg',
+  'particle-bear': '/assets/editorial-object.jpg',
+  'genie-cards': '/assets/editorial-coastal.jpg',
   'product-can': '/assets/editorial-botanical.jpg',
   'clip-mask': '/assets/metalab-chrome.jpg',
   'agentic-cursors': '/assets/sahir-portrait.jpg',
   'hyperspace-rings': '/assets/editorial-coastal.jpg',
-  'cylinder-arc': '/assets/editorial-object.jpg',
+  'cylinder-arc': '/assets/editorial-arch.jpg',
 };
 
 function drawArtworkScene(
@@ -91,7 +94,6 @@ function drawArtworkScene(
         ctx.fillStyle = '#e7e4dc';
         ctx.fillRect(0, 0, w, artH);
       }
-      // Organic fluid tear cutout revealing helmet underneath
       if (loadedAlt) {
         ctx.save();
         ctx.beginPath();
@@ -103,9 +105,7 @@ function drawArtworkScene(
         ctx.clip();
         drawImageCover(ctx, loadedAlt, 0, 0, w, artH);
         ctx.restore();
-
-        // Subtle liquid sheen edge
-        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
@@ -120,7 +120,13 @@ function drawArtworkScene(
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, artH);
 
-      // Perspective corridor lines
+      if (loadedMain) {
+        ctx.save();
+        ctx.globalAlpha = 0.16;
+        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
+        ctx.restore();
+      }
+
       ctx.strokeStyle = 'rgba(147, 197, 253, 0.22)';
       ctx.lineWidth = 1.5;
       const vx = w * 0.5;
@@ -139,115 +145,95 @@ function drawArtworkScene(
         ctx.stroke();
       }
 
-      // Elevated spatial UI slabs
       const slabs = [
-        { x: 0.28, y: 0.22, sw: 0.44, sh: 0.16, title: 'EXPONENTIAL' },
-        { x: 0.21, y: 0.44, sw: 0.58, sh: 0.2, title: 'AGENTIC' },
-        { x: 0.14, y: 0.7, sw: 0.72, sh: 0.22, title: 'SIDEKICK' },
+        { x: 0.28, y: 0.2, sw: 0.44, sh: 0.17, title: 'NOVA OS // CORE' },
+        { x: 0.21, y: 0.43, sw: 0.58, sh: 0.2, title: 'AGENTIC COMMERCE' },
+        { x: 0.14, y: 0.69, sw: 0.72, sh: 0.22, title: 'SPATIAL CHECKOUT' },
       ];
       for (const s of slabs) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+        ctx.fillStyle = 'rgba(10, 18, 45, 0.72)';
         roundRectPath(ctx, w * s.x, artH * s.y, w * s.sw, artH * s.sh, 16);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(191, 219, 254, 0.35)';
+        ctx.strokeStyle = 'rgba(191, 219, 254, 0.42)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.fillStyle = '#e0f2fe';
-        ctx.font = '600 22px "Space Grotesk", sans-serif';
+        ctx.font = '600 21px "Space Grotesk", sans-serif';
         ctx.fillText(s.title, w * s.x + 24, artH * s.y + 42);
       }
       break;
     }
 
     case 'physics-crosses': {
-      const studio = ctx.createRadialGradient(w * 0.5, artH * 0.42, 40, w * 0.5, artH * 0.5, w * 0.62);
-      studio.addColorStop(0, '#f3f3f1');
+      const studio = ctx.createLinearGradient(0, 0, w, artH);
+      studio.addColorStop(0, '#eaeae7');
       studio.addColorStop(1, '#d8d8d4');
       ctx.fillStyle = studio;
       ctx.fillRect(0, 0, w, artH);
 
-      // Soft studio sculptural spheres/capsules with realistic shaded gradients
-      const forms = [
-        { x: 0.34, y: 0.48, r: 105, c1: '#3f3f46', c2: '#09090b' },
-        { x: 0.52, y: 0.38, r: 122, c1: '#bef264', c2: '#4d7c0f' },
-        { x: 0.68, y: 0.55, r: 108, c1: '#fca5a5', c2: '#b91c1c' },
-        { x: 0.45, y: 0.66, r: 96, c1: '#ffffff', c2: '#cbd5e1' },
-      ];
-      for (const f of forms) {
+      if (loadedMain) {
         ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.18)';
-        ctx.shadowBlur = 32;
-        ctx.shadowOffsetY = 18;
-        const g = ctx.createRadialGradient(
-          w * f.x - f.r * 0.28,
-          artH * f.y - f.r * 0.28,
-          f.r * 0.1,
-          w * f.x,
-          artH * f.y,
-          f.r,
-        );
-        g.addColorStop(0, f.c1);
-        g.addColorStop(1, f.c2);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(w * f.x, artH * f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        roundRectPath(ctx, 48, 48, w - 96, artH - 96, 22);
+        ctx.clip();
+        drawImageCover(ctx, loadedMain, 48, 48, w - 96, artH - 96);
         ctx.restore();
       }
+      // Subtle agency editorial typography overlay
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      roundRectPath(ctx, 68, 68, 250, 42, 21);
+      ctx.fill();
+      ctx.fillStyle = '#111111';
+      ctx.font = '600 15px "JetBrains Mono", monospace';
+      ctx.fillText('KINETIC // 3D STUDIO', 92, 94);
       break;
     }
 
     case 'particle-bear': {
-      const bg = ctx.createRadialGradient(w * 0.5, artH * 0.45, 20, w * 0.5, artH * 0.5, w * 0.6);
-      bg.addColorStop(0, '#2a3444');
-      bg.addColorStop(0.55, '#111620');
+      const bg = ctx.createRadialGradient(w * 0.5, artH * 0.45, 20, w * 0.5, artH * 0.5, w * 0.65);
+      bg.addColorStop(0, '#202a38');
+      bg.addColorStop(0.55, '#0e131c');
       bg.addColorStop(1, '#07090e');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, artH);
 
-      // Glowing ice pedestal ellipse
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, artH * 0.84, 240, 36, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      if (loadedMain) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
+        ctx.restore();
+      }
 
-      // Fine dense particle silhouette with dispersive right wake
-      for (let i = 0; i < 2400; i++) {
+      // Luminous hardware particle dispersion overlay
+      for (let i = 0; i < 2200; i++) {
         const a = i * 2.39996;
         const rad = Math.sqrt((i % 500) / 500);
-        const isHead = i % 3 === 0;
-        const cy = isHead ? 0.34 : 0.58;
-        const rx = isHead ? 72 : 102;
-        const ry = isHead ? 68 : 112;
-        let px = w * 0.48 + Math.cos(a) * rad * rx;
-        const py = artH * cy + Math.sin(a) * rad * ry;
-        if (px > w * 0.5) {
-          const scatter = (px - w * 0.5) / 110;
-          px += scatter * 190 * ((i % 7) / 6);
-        }
-        const alpha = px > w * 0.55 ? 0.34 : 0.78;
-        ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
-        ctx.fillRect(px, py, 2, 2);
+        const cx = w * 0.48 + Math.cos(a) * rad * 135;
+        const cy = artH * 0.48 + Math.sin(a) * rad * 135;
+        const drift = cx > w * 0.48 ? ((cx - w * 0.48) / 135) * 180 * ((i % 7) / 6) : 0;
+        ctx.fillStyle = `rgba(186, 230, 253, ${drift > 20 ? 0.45 : 0.85})`;
+        ctx.fillRect(cx + drift, cy, 2, 2);
       }
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillText('AETHER—01 // CRYO ACOUSTIC CORE', 48, 72);
       break;
     }
 
     case 'genie-cards': {
       ctx.fillStyle = '#0c0c0e';
       ctx.fillRect(0, 0, w, artH);
-      // Curved genie-pinched editorial photography frame
-      const left = w * 0.22;
-      const right = w * 0.78;
-      const top = artH * 0.1;
-      const bot = artH * 0.9;
-      const pinch = w * 0.14;
+      const left = w * 0.16;
+      const right = w * 0.84;
+      const top = artH * 0.08;
+      const bot = artH * 0.92;
+      const pinch = w * 0.11;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(left, top);
       ctx.lineTo(right, top);
-      ctx.bezierCurveTo(right - pinch, artH * 0.42, right - pinch, artH * 0.72, right - pinch * 0.45, bot);
-      ctx.lineTo(left + pinch * 0.45, bot);
+      ctx.bezierCurveTo(right - pinch, artH * 0.42, right - pinch, artH * 0.72, right - pinch * 0.4, bot);
+      ctx.lineTo(left + pinch * 0.4, bot);
       ctx.bezierCurveTo(left + pinch, artH * 0.72, left + pinch, artH * 0.42, left, top);
       ctx.closePath();
       ctx.clip();
@@ -257,8 +243,8 @@ function drawArtworkScene(
         drawImageCover(ctx, loadedMain, left + 26, top + 24, right - left - 52, (bot - top) * 0.65);
       }
       ctx.fillStyle = '#111111';
-      ctx.font = '600 40px "Instrument Serif", Georgia, serif';
-      ctx.fillText('Canary Islands x Expedia', left + 36, bot - 48);
+      ctx.font = '600 42px "Instrument Serif", Georgia, serif';
+      ctx.fillText('Three Hundred // Editorial', left + 36, bot - 48);
       ctx.restore();
       break;
     }
@@ -270,11 +256,10 @@ function drawArtworkScene(
         ctx.fillStyle = '#95c96f';
         ctx.fillRect(0, 0, w, artH);
       }
-      // Subtle center dark shadow + metallic beverage can overlay
       ctx.save();
       ctx.translate(w * 0.5, artH * 0.5);
-      ctx.rotate(0.2);
-      ctx.shadowColor = 'rgba(0,0,0,0.32)';
+      ctx.rotate(0.18);
+      ctx.shadowColor = 'rgba(0,0,0,0.34)';
       ctx.shadowBlur = 40;
       ctx.shadowOffsetY = 20;
       const canGrad = ctx.createLinearGradient(-84, 0, 84, 0);
@@ -361,7 +346,11 @@ function drawArtworkScene(
       ctx.fillStyle = '#f7f7f5';
       ctx.fillRect(0, 0, w, artH);
       if (loadedMain) {
-        drawImageCover(ctx, loadedMain, w * 0.08, artH * 0.1, w * 0.84, artH * 0.8);
+        ctx.save();
+        roundRectPath(ctx, 40, 40, w - 80, artH - 80, 22);
+        ctx.clip();
+        drawImageCover(ctx, loadedMain, 40, 40, w - 80, artH - 80);
+        ctx.restore();
       }
       break;
     }
@@ -375,7 +364,6 @@ function drawArtworkScene(
         drawImageCover(ctx, loadedMain, w * 0.44, artH * 0.14, w * 0.46, artH * 0.72);
         ctx.restore();
       }
-      // Blueprint wireframes + live agent tags
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 2;
       ctx.strokeRect(w * 0.08, artH * 0.22, w * 0.34, artH * 0.22);
@@ -426,10 +414,8 @@ export function createDesignCardTexture(
     ctx.save();
     ctx.clip();
 
-    // Top 80%: pure uncluttered studio artwork
     drawArtworkScene(ctx, design, width, artHeight, mainImg, altImg);
 
-    // Bottom 20%: crisp gallery white editorial caption bar (Oktave Studio style)
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, artHeight, width, height - artHeight);
 
@@ -440,7 +426,6 @@ export function createDesignCardTexture(
     ctx.lineTo(width, artHeight);
     ctx.stroke();
 
-    // Left: Title & subtitle/studio
     ctx.fillStyle = '#111111';
     ctx.font = '600 30px "Space Grotesk", sans-serif';
     ctx.textBaseline = 'alphabetic';
@@ -450,7 +435,6 @@ export function createDesignCardTexture(
     ctx.font = '400 18px "Space Grotesk", sans-serif';
     ctx.fillText(`${design.inspiration}  ·  ${design.category}`, 34, artHeight + 102);
 
-    // Right: Minimalist issue pill
     ctx.fillStyle = '#f3f3f0';
     roundRectPath(ctx, width - 118, artHeight + 44, 84, 38, 19);
     ctx.fill();
@@ -463,7 +447,6 @@ export function createDesignCardTexture(
 
     ctx.restore();
 
-    // Subtle crisp gallery border
     roundRectPath(ctx, 4, 4, width - 8, height - 8, 28);
     ctx.strokeStyle = 'rgba(17,17,17,0.12)';
     ctx.lineWidth = 2;
@@ -472,10 +455,8 @@ export function createDesignCardTexture(
     texture.needsUpdate = true;
   };
 
-  // Initial synchronous draw so geometry appears on frame 1
   renderCard();
 
-  // Async image decoration for crisp photographic cards
   const primarySrc = MOTIF_IMAGES[design.previewMotif];
   if (primarySrc) {
     const altSrc =

@@ -10,7 +10,7 @@
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
     font-family: var(--font-sans);
   }
 }
@@ -23,7 +23,7 @@
   font-family: var(--font-mono);
 }
 
-/* Custom thin scrollbars inside drawers and sandboxes */
+/* Custom thin scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

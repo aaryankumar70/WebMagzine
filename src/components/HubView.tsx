@@ -93,11 +93,11 @@ export function HubView({ designs, onSelectDesign }: HubViewProps) {
       {/* Gallery Hero Headline */}
       <div className="relative z-10 mt-3 flex flex-col items-center px-4 text-center sm:mt-5">
         <p className="font-mono-code text-[10px] uppercase tracking-[0.24em] text-neutral-400">
-          Interactive UI &amp; Shader Craft Archive
+          Complete Production Website Templates
         </p>
         <h1 className="mt-1.5 text-2xl font-medium tracking-tight text-[#111111] sm:text-4xl">
-          The design &amp; motion{' '}
-          <span className="font-serif-editorial italic font-normal">vault</span>
+          Flagship web{' '}
+          <span className="font-serif-editorial italic font-normal">experiences</span>, ready to ship
         </h1>
       </div>
 
