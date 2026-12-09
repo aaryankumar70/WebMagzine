@@ -71,6 +71,11 @@ const MOTIF_IMAGES: Partial<Record<PreviewMotif, string>> = {
   'agentic-cursors': '/assets/sahir-portrait.jpg',
   'hyperspace-rings': '/assets/editorial-coastal.jpg',
   'cylinder-arc': '/assets/editorial-arch.jpg',
+  'action-spiral': '/assets/metalab-chrome.jpg',
+  'dynamic-hand': '/assets/editorial-botanical.jpg',
+  'infinite-gallery': '/assets/editorial-coastal.jpg',
+  'zero-gravity': '/assets/lando-front.jpg',
+  'environment-3d': '/assets/editorial-object.jpg',
 };
 
 function drawArtworkScene(
@@ -376,6 +381,164 @@ function drawArtworkScene(
       ctx.fillStyle = '#38bdf8';
       ctx.font = '600 13px "JetBrains Mono", monospace';
       ctx.fillText('AGENT // LAYOUT-BOT', w * 0.46, artH * 0.22);
+      break;
+    }
+
+    case 'action-spiral': {
+      const grad = ctx.createLinearGradient(0, 0, w, artH);
+      grad.addColorStop(0, '#070a10');
+      grad.addColorStop(0.55, '#13212d');
+      grad.addColorStop(1, '#1e1326');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, artH);
+      if (loadedMain) {
+        ctx.save();
+        ctx.globalAlpha = 0.25;
+        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
+        ctx.restore();
+      }
+      // Central crystalline spine + spiraling frosted glass cards
+      const spineGrad = ctx.createLinearGradient(w * 0.5 - 30, 0, w * 0.5 + 30, 0);
+      spineGrad.addColorStop(0, 'rgba(165, 243, 252, 0.08)');
+      spineGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.72)');
+      spineGrad.addColorStop(1, 'rgba(244, 114, 182, 0.12)');
+      ctx.fillStyle = spineGrad;
+      roundRectPath(ctx, w * 0.5 - 26, 18, 52, artH - 36, 26);
+      ctx.fill();
+
+      const helixCards = [
+        { x: 0.16, y: 0.16, cw: 0.28, ch: 0.24, title: 'GEARS / XBOX' },
+        { x: 0.56, y: 0.34, cw: 0.3, ch: 0.26, title: 'FRONTIER WITHIN' },
+        { x: 0.18, y: 0.62, cw: 0.29, ch: 0.24, title: 'GOOGLE RACER' },
+      ];
+      for (const hc of helixCards) {
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        roundRectPath(ctx, w * hc.x, artH * hc.y, w * hc.cw, artH * hc.ch, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(165, 243, 252, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '600 19px "Space Grotesk", sans-serif';
+        ctx.fillText(hc.title, w * hc.x + 22, artH * hc.y + 42);
+      }
+      break;
+    }
+
+    case 'dynamic-hand': {
+      const grad = ctx.createLinearGradient(0, 0, w, artH);
+      grad.addColorStop(0, '#0f3d2e');
+      grad.addColorStop(0.5, '#34d399');
+      grad.addColorStop(1, '#d1fae5');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, artH);
+      if (loadedMain) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
+        ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(6, 78, 59, 0.85)';
+      ctx.font = '700 88px "Instrument Serif", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VERVE GUILD', w * 0.5, artH * 0.52);
+      ctx.textAlign = 'left';
+      // Floating iridescent shard accents
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      roundRectPath(ctx, w * 0.12, artH * 0.22, 160, 44, 22);
+      ctx.fill();
+      ctx.fillStyle = '#064e3b';
+      ctx.font = '600 16px "JetBrains Mono", monospace';
+      ctx.fillText('3D SCULPTED HAND', w * 0.145, artH * 0.22 + 28);
+      break;
+    }
+
+    case 'infinite-gallery': {
+      ctx.fillStyle = '#111216';
+      ctx.fillRect(0, 0, w, artH);
+      const cols = 3;
+      const rows = 2;
+      const pad = 18;
+      const tileW = (w - pad * (cols + 1)) / cols;
+      const tileH = (artH - pad * (rows + 1)) / rows;
+      const tiles = ['#1e293b', '#0f172a', '#27272a', '#18181b', '#0c4a6e', '#1e1b4b'];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tx = pad + c * (tileW + pad);
+          const ty = pad + r * (tileH + pad);
+          ctx.save();
+          roundRectPath(ctx, tx, ty, tileW, tileH, 12);
+          ctx.clip();
+          ctx.fillStyle = tiles[r * cols + c];
+          ctx.fillRect(tx, ty, tileW, tileH);
+          if (loadedMain && (r + c) % 2 === 0) {
+            ctx.globalAlpha = 0.72;
+            drawImageCover(ctx, loadedMain, tx, ty, tileW, tileH);
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = '#facc15';
+          ctx.font = '600 14px "JetBrains Mono", monospace';
+          ctx.fillText(`ARCHIVE 0${r * cols + c + 1}`, tx + 16, ty + tileH - 18);
+          ctx.restore();
+        }
+      }
+      break;
+    }
+
+    case 'zero-gravity': {
+      ctx.fillStyle = '#f6f6f3';
+      ctx.fillRect(0, 0, w, artH);
+      // Center figure & floating orbital campaign cards
+      if (loadedMain) {
+        ctx.save();
+        roundRectPath(ctx, w * 0.34, artH * 0.14, w * 0.32, artH * 0.72, 22);
+        ctx.clip();
+        drawImageCover(ctx, loadedMain, w * 0.34, artH * 0.14, w * 0.32, artH * 0.72);
+        ctx.restore();
+      }
+      const floatPanels = [
+        { x: 0.08, y: 0.18, pw: 0.21, ph: 0.28, bg: '#111111', lbl: 'WORLDS 26' },
+        { x: 0.71, y: 0.22, pw: 0.21, ph: 0.32, bg: '#dc2626', lbl: 'POPCORN' },
+        { x: 0.73, y: 0.62, pw: 0.18, ph: 0.24, bg: '#2563eb', lbl: 'UBISOFT' },
+      ];
+      for (const fp of floatPanels) {
+        ctx.fillStyle = fp.bg;
+        roundRectPath(ctx, w * fp.x, artH * fp.y, w * fp.pw, artH * fp.ph, 14);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 18px "Space Grotesk", sans-serif';
+        ctx.fillText(fp.lbl, w * fp.x + 18, artH * fp.y + 38);
+      }
+      break;
+    }
+
+    case 'environment-3d': {
+      ctx.fillStyle = '#07080c';
+      ctx.fillRect(0, 0, w, artH);
+      // Isometric wireframe topography + crimson beacons
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.5;
+      for (let i = -6; i <= 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.5 + i * 58, 40);
+        ctx.lineTo(w * 0.5 + i * 115, artH - 20);
+        ctx.stroke();
+      }
+      for (let r = 0; r < 6; r++) {
+        const y = 70 + r * 85;
+        ctx.beginPath();
+        ctx.moveTo(60, y);
+        ctx.lineTo(w - 60, y);
+        ctx.stroke();
+      }
+      // Red wireframe highlight box + K8 label
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, w * 0.36, artH * 0.3, w * 0.28, artH * 0.34, 10);
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '700 22px "JetBrains Mono", monospace';
+      ctx.fillText('MECHA // K8', w * 0.39, artH * 0.25);
       break;
     }
 

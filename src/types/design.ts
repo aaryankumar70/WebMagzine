@@ -17,6 +17,11 @@ export type PreviewMotif =
   | 'clip-mask'
   | 'cylinder-arc'
   | 'agentic-cursors'
+  | 'action-spiral'
+  | 'dynamic-hand'
+  | 'infinite-gallery'
+  | 'zero-gravity'
+  | 'environment-3d'
   | 'editorial-default';
 
 export interface DesignSourceFile {

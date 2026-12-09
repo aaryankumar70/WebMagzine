@@ -52,9 +52,12 @@ export function CylinderCarousel({
   onSelectRef.current = onSelect;
   onFocusChangeRef.current = onFocusChange;
 
-  const maxPerRing = 12;
+  const maxPerRing = 16;
   const count = Math.max(items.length, 1);
   const itemsInRing = Math.min(count, maxPerRing);
+  // Keep physical card width (~2.73 units) constant as ring grows past 10 cards
+  const effectiveRadius = itemsInRing > 10 ? radius * (itemsInRing / 10) * 0.86 : radius;
+  const effectiveCardArc = (radius * cardArc) / effectiveRadius;
   const stepAngle = itemsInRing <= 3 ? 0.56 : (Math.PI * 2) / Math.max(itemsInRing, 8);
   const isClosedLoop = itemsInRing >= 8;
 
@@ -79,8 +82,8 @@ export function CylinderCarousel({
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(0, tiltY, radius + 5.75);
-    camera.lookAt(0, -0.05, radius * 0.42);
+    camera.position.set(0, tiltY, effectiveRadius + 5.75);
+    camera.lookAt(0, -0.05, effectiveRadius * 0.42);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -99,14 +102,14 @@ export function CylinderCarousel({
 
     // Curved arc patch on cylinder facing +Z
     const cardGeo = new THREE.CylinderGeometry(
-      radius,
-      radius,
+      effectiveRadius,
+      effectiveRadius,
       cardHeight,
       36,
       1,
       true,
-      -cardArc / 2,
-      cardArc,
+      -effectiveCardArc / 2,
+      effectiveCardArc,
     );
 
     const textures: THREE.CanvasTexture[] = [];
@@ -224,8 +227,8 @@ export function CylinderCarousel({
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
       const responsiveZoom = w < 640 ? 2.6 : w < 1024 ? 1.2 : 0;
-      camera.position.set(0, tiltY, radius + 5.75 + responsiveZoom);
-      camera.lookAt(0, -0.05, radius * 0.42);
+      camera.position.set(0, tiltY, effectiveRadius + 5.75 + responsiveZoom);
+      camera.lookAt(0, -0.05, effectiveRadius * 0.42);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -343,7 +346,7 @@ export function CylinderCarousel({
         container.removeChild(dom);
       }
     };
-  }, [items, radius, tiltY, cardHeight, cardArc, damping, autoDrift, stepAngle, isClosedLoop]);
+  }, [items, effectiveRadius, tiltY, cardHeight, effectiveCardArc, damping, autoDrift, stepAngle, isClosedLoop]);
 
   return (
     <div

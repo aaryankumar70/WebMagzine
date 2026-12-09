@@ -58,7 +58,7 @@ export function HubView({ designs, onSelectDesign }: HubViewProps) {
           </span>
           <span className="text-sm font-semibold tracking-tight">WebMagazine</span>
           <span className="hidden rounded-full border border-black/10 bg-black/[0.03] px-2.5 py-0.5 font-mono-code text-[10px] uppercase tracking-wider text-neutral-500 sm:inline-block">
-            Issue 01 · {designs.length} UIs
+            Vol. 01–02 · {designs.length} Sites
           </span>
         </div>
 
