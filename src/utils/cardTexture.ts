@@ -71,9 +71,9 @@ const MOTIF_IMAGES: Partial<Record<PreviewMotif, string>> = {
   'agentic-cursors': '/assets/sahir-portrait.jpg',
   'hyperspace-rings': '/assets/editorial-coastal.jpg',
   'cylinder-arc': '/assets/editorial-arch.jpg',
-  'action-spiral': '/assets/metalab-chrome.jpg',
+  'action-spiral': '/assets/spiral-installation.jpg',
   'dynamic-hand': '/assets/editorial-botanical.jpg',
-  'infinite-gallery': '/assets/editorial-coastal.jpg',
+  'infinite-gallery': '/assets/gems-aomu.jpg',
   'zero-gravity': '/assets/lando-front.jpg',
   'environment-3d': '/assets/editorial-object.jpg',
 };
@@ -426,59 +426,57 @@ function drawArtworkScene(
     }
 
     case 'dynamic-hand': {
-      const grad = ctx.createLinearGradient(0, 0, w, artH);
-      grad.addColorStop(0, '#0f3d2e');
-      grad.addColorStop(0.5, '#34d399');
-      grad.addColorStop(1, '#d1fae5');
+      const grad = ctx.createRadialGradient(w * 0.5, artH * 0.42, 16, w * 0.5, artH * 0.5, w * 0.72);
+      grad.addColorStop(0, '#ecfdf5');
+      grad.addColorStop(0.38, '#86efac');
+      grad.addColorStop(0.76, '#145345');
+      grad.addColorStop(1, '#062822');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, artH);
-      if (loadedMain) {
-        ctx.save();
-        ctx.globalAlpha = 0.22;
-        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
-        ctx.restore();
-      }
-      ctx.fillStyle = 'rgba(6, 78, 59, 0.85)';
-      ctx.font = '700 88px "Instrument Serif", Georgia, serif';
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'italic 118px "Instrument Serif", Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText('VERVE GUILD', w * 0.5, artH * 0.52);
+      ctx.fillText('JOB', w * 0.5, artH * 0.56);
       ctx.textAlign = 'left';
-      // Floating iridescent shard accents
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      roundRectPath(ctx, w * 0.12, artH * 0.22, 160, 44, 22);
+      // Shattered crimson shard pill accent
+      ctx.fillStyle = 'rgba(127, 29, 29, 0.88)';
+      roundRectPath(ctx, w * 0.08, artH * 0.14, 210, 44, 12);
       ctx.fill();
-      ctx.fillStyle = '#064e3b';
-      ctx.font = '600 16px "JetBrains Mono", monospace';
-      ctx.fillText('3D SCULPTED HAND', w * 0.145, artH * 0.22 + 28);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 14px "JetBrains Mono", monospace';
+      ctx.fillText('3D SCULPTED HAND', w * 0.105, artH * 0.14 + 27);
       break;
     }
 
     case 'infinite-gallery': {
-      ctx.fillStyle = '#111216';
+      ctx.fillStyle = '#090a0c';
       ctx.fillRect(0, 0, w, artH);
       const cols = 3;
       const rows = 2;
-      const pad = 18;
+      const pad = 6;
       const tileW = (w - pad * (cols + 1)) / cols;
       const tileH = (artH - pad * (rows + 1)) / rows;
-      const tiles = ['#1e293b', '#0f172a', '#27272a', '#18181b', '#0c4a6e', '#1e1b4b'];
+      const tiles = ['#1c1d22', '#facc15', '#2e1065', '#064e3b', '#1e293b', '#111216'];
+      const labels = ['UNT ARCH', 'LUXURY DIGEST', 'AOMU', 'GOODWISH', 'BOPA', 'OSLO TENNIS'];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
           const tx = pad + c * (tileW + pad);
           const ty = pad + r * (tileH + pad);
           ctx.save();
-          roundRectPath(ctx, tx, ty, tileW, tileH, 12);
+          roundRectPath(ctx, tx, ty, tileW, tileH, 8);
           ctx.clip();
-          ctx.fillStyle = tiles[r * cols + c];
+          ctx.fillStyle = tiles[idx];
           ctx.fillRect(tx, ty, tileW, tileH);
-          if (loadedMain && (r + c) % 2 === 0) {
-            ctx.globalAlpha = 0.72;
+          if (loadedMain && idx === 2) {
             drawImageCover(ctx, loadedMain, tx, ty, tileW, tileH);
-            ctx.globalAlpha = 1;
           }
-          ctx.fillStyle = '#facc15';
-          ctx.font = '600 14px "JetBrains Mono", monospace';
-          ctx.fillText(`ARCHIVE 0${r * cols + c + 1}`, tx + 16, ty + tileH - 18);
+          ctx.fillStyle = idx === 1 ? '#09090b' : '#ffffff';
+          ctx.font = '600 16px "Space Grotesk", sans-serif';
+          ctx.fillText(labels[idx], tx + 16, ty + tileH - 18);
           ctx.restore();
         }
       }
@@ -486,16 +484,23 @@ function drawArtworkScene(
     }
 
     case 'zero-gravity': {
-      ctx.fillStyle = '#f6f6f3';
+      const bg = ctx.createRadialGradient(w * 0.5, artH * 0.45, 20, w * 0.5, artH * 0.5, w * 0.65);
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(1, '#deded8');
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, artH);
-      // Center figure & floating orbital campaign cards
-      if (loadedMain) {
-        ctx.save();
-        roundRectPath(ctx, w * 0.34, artH * 0.14, w * 0.32, artH * 0.72, 22);
-        ctx.clip();
-        drawImageCover(ctx, loadedMain, w * 0.34, artH * 0.14, w * 0.32, artH * 0.72);
-        ctx.restore();
-      }
+      // Minimalist stylized floating silhouette + bright crimson sneakers
+      ctx.fillStyle = '#18181b';
+      roundRectPath(ctx, w * 0.44, artH * 0.25, w * 0.12, artH * 0.28, 22);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(w * 0.5, artH * 0.19, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      roundRectPath(ctx, w * 0.41, artH * 0.61, 44, 20, 8);
+      ctx.fill();
+      roundRectPath(ctx, w * 0.51, artH * 0.65, 44, 20, 8);
+      ctx.fill();
       const floatPanels = [
         { x: 0.08, y: 0.18, pw: 0.21, ph: 0.28, bg: '#111111', lbl: 'WORLDS 26' },
         { x: 0.71, y: 0.22, pw: 0.21, ph: 0.32, bg: '#dc2626', lbl: 'POPCORN' },

@@ -4,19 +4,332 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { ArrowUpRight, Check, Sparkles } from 'lucide-react';
 import { useLenis } from '../../hooks/useLenis';
 
-interface FingerJoint {
-  proximal: THREE.Group;
-  distal: THREE.Group;
-  baseCurl: number;
-  spreadZ: number;
+const ROLES = [
+  {
+    title: 'Staff Creative Technologist',
+    studio: 'Active Theory Guild · Remote / LA',
+    comp: '$185k – $220k',
+    tag: 'WEBGL · SHADERS · FULL-TIME',
+  },
+  {
+    title: 'Lead 3D Motion Designer',
+    studio: 'Studio Lumina · New York',
+    comp: '$165k – $195k',
+    tag: 'HOUDINI · THREE.JS · HYBRID',
+  },
+  {
+    title: 'Design Engineer — Interactive',
+    studio: 'Linearity Research · Remote EU',
+    comp: '€135k – €160k',
+    tag: 'REACT · GSAP · REMOTE',
+  },
+  {
+    title: 'Principal Experience Director',
+    studio: 'Monolith Interactive · London',
+    comp: '£140k – £175k',
+    tag: 'ART DIRECTION · HYBRID',
+  },
+];
+
+interface SculptedHandRig {
+  root: THREE.Group;
+  fingers: Array<{
+    proximal: THREE.Group;
+    middle: THREE.Group;
+    distal: THREE.Group;
+    baseCurl: number;
+  }>;
+  thumbProx: THREE.Group;
+  thumbDist: THREE.Group;
 }
 
-const ROLES = [
-  { title: 'Senior WebGL & Shader Engineer', studio: 'Kinetic Lab', comp: '$185k – $220k', tag: 'REMOTE' },
-  { title: 'Creative Technologist (Three.js)', studio: 'Oktave Studio', comp: '$160k – $195k', tag: 'HYBRID' },
-  { title: 'Staff Design Systems Architect', studio: 'Atelier Vera', comp: '$210k + Equity', tag: 'REMOTE' },
-  { title: 'Interactive Motion Director', studio: 'Three Hundred', comp: '$175k – $205k', tag: 'NYC / REMOTE' },
-];
+function buildSculptedHand(
+  material: THREE.Material,
+  disposables: THREE.BufferGeometry[],
+): SculptedHandRig {
+  const root = new THREE.Group();
+
+  // Smooth continuous wrist & forearm taper
+  const wristProfile = [
+    new THREE.Vector2(0.01, -2.2),
+    new THREE.Vector2(0.44, -2.1),
+    new THREE.Vector2(0.36, -1.2),
+    new THREE.Vector2(0.38, -0.45),
+    new THREE.Vector2(0.42, -0.15),
+    new THREE.Vector2(0.01, -0.1),
+  ];
+  const wristGeo = new THREE.LatheGeometry(wristProfile, 32);
+  wristGeo.scale(1.12, 1, 0.58);
+  disposables.push(wristGeo);
+  root.add(new THREE.Mesh(wristGeo, material));
+
+  // Ergonomic beveled extruded metacarpal palm silhouette (eliminates round ball look!)
+  const palmShape = new THREE.Shape();
+  palmShape.moveTo(-0.42, -0.18);
+  palmShape.quadraticCurveTo(-0.56, 0.35, -0.48, 0.86);
+  palmShape.quadraticCurveTo(0, 0.96, 0.48, 0.78);
+  palmShape.quadraticCurveTo(0.52, 0.25, 0.36, -0.18);
+  palmShape.closePath();
+
+  const palmGeo = new THREE.ExtrudeGeometry(palmShape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelSegments: 5,
+    steps: 1,
+    bevelSize: 0.11,
+    bevelThickness: 0.12,
+  });
+  palmGeo.translate(0, 0, -0.12);
+  disposables.push(palmGeo);
+  root.add(new THREE.Mesh(palmGeo, material));
+
+  // Smooth overlapping tapered phalanges with spherical joints (zero gaps!)
+  const fingerSpecs = [
+    { x: -0.4, y: 0.86, len1: 0.48, len2: 0.34, len3: 0.24, r: 0.105, curl: 0.12, spread: 0.14 },
+    { x: -0.13, y: 0.92, len1: 0.56, len2: 0.38, len3: 0.27, r: 0.11, curl: 0.08, spread: 0.04 },
+    { x: 0.16, y: 0.88, len1: 0.5, len2: 0.35, len3: 0.25, r: 0.104, curl: 0.14, spread: -0.04 },
+    { x: 0.42, y: 0.78, len1: 0.39, len2: 0.28, len3: 0.22, r: 0.09, curl: 0.22, spread: -0.14 },
+  ];
+
+  const fingers = fingerSpecs.map((spec) => {
+    const proximal = new THREE.Group();
+    proximal.position.set(spec.x, spec.y, 0.01);
+    proximal.rotation.z = spec.spread;
+
+    const r1Top = spec.r * 0.9;
+    const r2Top = spec.r * 0.8;
+    const r3Top = spec.r * 0.68;
+
+    const j0Geo = new THREE.SphereGeometry(spec.r, 14, 12);
+    const p1Geo = new THREE.CylinderGeometry(r1Top, spec.r, spec.len1, 16);
+    const j1Geo = new THREE.SphereGeometry(r1Top, 14, 12);
+    const middle = new THREE.Group();
+    middle.position.y = spec.len1;
+
+    const p2Geo = new THREE.CylinderGeometry(r2Top, r1Top, spec.len2, 16);
+    const j2Geo = new THREE.SphereGeometry(r2Top, 14, 12);
+    const distal = new THREE.Group();
+    distal.position.y = spec.len2;
+
+    const p3Geo = new THREE.CylinderGeometry(r3Top, r2Top, spec.len3, 16);
+    const tipGeo = new THREE.SphereGeometry(r3Top, 14, 12);
+
+    disposables.push(j0Geo, p1Geo, j1Geo, p2Geo, j2Geo, p3Geo, tipGeo);
+
+    proximal.add(new THREE.Mesh(j0Geo, material));
+    const m1 = new THREE.Mesh(p1Geo, material);
+    m1.position.y = spec.len1 * 0.5;
+    proximal.add(m1);
+
+    middle.add(new THREE.Mesh(j1Geo, material));
+    const m2 = new THREE.Mesh(p2Geo, material);
+    m2.position.y = spec.len2 * 0.5;
+    middle.add(m2);
+    proximal.add(middle);
+
+    distal.add(new THREE.Mesh(j2Geo, material));
+    const m3 = new THREE.Mesh(p3Geo, material);
+    m3.position.y = spec.len3 * 0.5;
+    const tip = new THREE.Mesh(tipGeo, material);
+    tip.position.y = spec.len3;
+    distal.add(m3, tip);
+    middle.add(distal);
+
+    root.add(proximal);
+    return { proximal, middle, distal, baseCurl: spec.curl };
+  });
+
+  // Seamless Opposable Thumb
+  const thumbProx = new THREE.Group();
+  thumbProx.position.set(-0.5, 0.18, 0.08);
+  thumbProx.rotation.set(0.18, 0.14, 0.72);
+
+  const tj0 = new THREE.SphereGeometry(0.125, 14, 12);
+  const t1Geo = new THREE.CylinderGeometry(0.108, 0.125, 0.44, 16);
+  const tj1 = new THREE.SphereGeometry(0.108, 14, 12);
+  const t2Geo = new THREE.CylinderGeometry(0.088, 0.108, 0.34, 16);
+  const tTip = new THREE.SphereGeometry(0.088, 14, 12);
+  disposables.push(tj0, t1Geo, tj1, t2Geo, tTip);
+
+  thumbProx.add(new THREE.Mesh(tj0, material));
+  const tm1 = new THREE.Mesh(t1Geo, material);
+  tm1.position.y = 0.22;
+  thumbProx.add(tm1);
+
+  const thumbDist = new THREE.Group();
+  thumbDist.position.y = 0.44;
+  thumbDist.add(new THREE.Mesh(tj1, material));
+  const tm2 = new THREE.Mesh(t2Geo, material);
+  tm2.position.y = 0.17;
+  const tipThumb = new THREE.Mesh(tTip, material);
+  tipThumb.position.y = 0.34;
+  thumbDist.add(tm2, tipThumb);
+  thumbProx.add(thumbDist);
+  root.add(thumbProx);
+
+  return { root, fingers, thumbProx, thumbDist };
+}
+
+function createLagoonEnvTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#145345');
+  grad.addColorStop(0.4, '#86efac');
+  grad.addColorStop(0.54, '#fef3c7');
+  grad.addColorStop(0.62, '#0d9488');
+  grad.addColorStop(1, '#042f2e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildClassicalColumn(
+  stoneMat: THREE.Material,
+  mossMat: THREE.Material,
+  disposables: THREE.BufferGeometry[],
+): THREE.Group {
+  const col = new THREE.Group();
+
+  const plinthGeo = new THREE.BoxGeometry(1.18, 0.3, 1.18);
+  const baseTorusGeo = new THREE.CylinderGeometry(0.45, 0.54, 0.24, 24);
+  const shaftGeo = new THREE.CylinderGeometry(0.36, 0.43, 4.2, 32, 8);
+  const sPos = shaftGeo.attributes.position;
+  for (let i = 0; i < sPos.count; i++) {
+    const x = sPos.getX(i);
+    const z = sPos.getZ(i);
+    const angle = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    if (r > 0.1) {
+      const flute = 1 - Math.abs(Math.sin(angle * 10)) * 0.045;
+      sPos.setX(i, x * flute);
+      sPos.setZ(i, z * flute);
+    }
+  }
+  shaftGeo.computeVertexNormals();
+
+  const capitalGeo = new THREE.CylinderGeometry(0.64, 0.37, 0.38, 24);
+  const abacusGeo = new THREE.BoxGeometry(1.24, 0.18, 1.24);
+  disposables.push(plinthGeo, baseTorusGeo, shaftGeo, capitalGeo, abacusGeo);
+
+  const plinth = new THREE.Mesh(plinthGeo, stoneMat);
+  plinth.position.y = 0.15;
+  const baseTorus = new THREE.Mesh(baseTorusGeo, stoneMat);
+  baseTorus.position.y = 0.42;
+  const shaft = new THREE.Mesh(shaftGeo, stoneMat);
+  shaft.position.y = 2.6;
+  const capital = new THREE.Mesh(capitalGeo, stoneMat);
+  capital.position.y = 4.82;
+  const abacus = new THREE.Mesh(abacusGeo, stoneMat);
+  abacus.position.y = 5.06;
+
+  col.add(plinth, baseTorus, shaft, capital, abacus);
+
+  // Spiraling Ivy Vines & Crisp Diamond Leaf Sprigs wrapping fluted columns
+  const vinePts: THREE.Vector3[] = [];
+  for (let v = 0; v <= 30; v++) {
+    const t = v / 30;
+    const a = t * Math.PI * 3.4;
+    const r = 0.41 - t * 0.04;
+    vinePts.push(new THREE.Vector3(Math.cos(a) * r, 0.6 + t * 3.8, Math.sin(a) * r));
+  }
+  const vineGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vinePts), 36, 0.018, 6, false);
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, 0);
+  leafShape.quadraticCurveTo(0.08, 0.06, 0, 0.16);
+  leafShape.quadraticCurveTo(-0.08, 0.06, 0, 0);
+  const leafGeo = new THREE.ShapeGeometry(leafShape, 4);
+  disposables.push(vineGeo, leafGeo);
+
+  col.add(new THREE.Mesh(vineGeo, mossMat));
+  for (let l = 1; l < vinePts.length; l++) {
+    const pt = vinePts[l];
+    const leaf = new THREE.Mesh(leafGeo, mossMat);
+    leaf.position.copy(pt);
+    leaf.rotation.set(0.4 + (l % 3) * 0.3, l * 0.85, (l % 2 === 0 ? 1 : -1) * 0.5);
+    col.add(leaf);
+  }
+
+  return col;
+}
+
+function createShardCardTexture(headline: string, subline: string, bigStat?: string): THREE.CanvasTexture {
+  const w = 512;
+  const h = 360;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Shattered jagged polygonal glass silhouette clip
+  const pts: Array<[number, number]> = [
+    [32, 18],
+    [w - 48, 8],
+    [w - 14, h * 0.42],
+    [w - 28, h - 24],
+    [76, h - 10],
+    [12, h * 0.56],
+  ];
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.closePath();
+  ctx.clip();
+
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.32)');
+  grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.14)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0.24)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Glass fracture hairline reflection
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.24);
+  ctx.lineTo(w, h * 0.65);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  if (bigStat) {
+    ctx.font = '700 84px "Instrument Serif", Georgia, serif';
+    ctx.fillText(bigStat, 46, 152);
+    ctx.font = '400 24px "Instrument Serif", Georgia, serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(headline, 46, 205);
+    ctx.font = '500 18px "Space Grotesk", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fillText(subline, 46, 240);
+  } else {
+    ctx.font = '700 44px "Instrument Serif", Georgia, serif';
+    ctx.fillText(headline, 46, 158);
+    ctx.font = '400 21px "Space Grotesk", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText(subline, 46, 208);
+  }
+  ctx.restore();
+
+  ctx.beginPath();
+  pts.forEach(([px, py], idx) => (idx === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 export default function DynamicHand() {
   useLenis(true);
@@ -37,9 +350,8 @@ export default function DynamicHand() {
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-    camera.position.set(0, 0.25, 7.6);
+    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    camera.position.set(0, 0.15, 7.8);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -49,129 +361,183 @@ export default function DynamicHand() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.2;
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-    keyLight.position.set(4, 6, 7);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    keyLight.position.set(2.5, 5.5, 5);
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0x34d399, 10, 16);
-    rimLight.position.set(-3, 2, 4);
+    const rimLight = new THREE.PointLight(0x34d399, 18, 22);
+    rimLight.position.set(-4.5, 2.2, 3.2);
     scene.add(rimLight);
 
-    // Sculpted Articulated 3D Hand
-    const handRoot = new THREE.Group();
-    scene.add(handRoot);
+    const warmDawnLight = new THREE.PointLight(0xfde68a, 14, 18);
+    warmDawnLight.position.set(0, 0.6, -2.5);
+    scene.add(warmDawnLight);
 
+    const disposables: THREE.BufferGeometry[] = [];
+
+    // Primary Sculpted Hand (Emerald in Act I Lagoon, Warm Lit Silhouette in Act II Theater)
     const handMat = new THREE.MeshPhysicalMaterial({
-      color: 0x34d399,
+      color: 0x22c55e,
       roughness: 0.24,
-      metalness: 0.12,
-      clearcoat: 0.72,
+      metalness: 0.08,
+      clearcoat: 0.45,
       clearcoatRoughness: 0.18,
-      iridescence: 0.45,
-      envMapIntensity: 1.3,
+      sheen: 0.6,
+      sheenColor: new THREE.Color(0x86efac),
+      envMapIntensity: 1.4,
     });
+    const primaryHand = buildSculptedHand(handMat, disposables);
+    scene.add(primaryHand.root);
 
-    // Forearm + Wrist
-    const armGeo = new THREE.CylinderGeometry(0.42, 0.48, 2.2, 24);
-    const armMesh = new THREE.Mesh(armGeo, handMat);
-    armMesh.position.y = -1.65;
-    handRoot.add(armMesh);
+    // Secondary Foreground Warm Skin-Toned Reaching Hand (Act I bottom-right corner detail)
+    const skinMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd69e82,
+      roughness: 0.42,
+      metalness: 0.04,
+      clearcoat: 0.2,
+      envMapIntensity: 0.9,
+    });
+    const secondaryHand = buildSculptedHand(skinMat, disposables);
+    secondaryHand.root.scale.setScalar(0.88);
+    secondaryHand.root.position.set(3.4, -2.05, 1.15);
+    secondaryHand.root.rotation.set(-0.35, -0.55, 0.58);
+    scene.add(secondaryHand.root);
 
-    // Sculpted Palm
-    const palmGeo = new THREE.BoxGeometry(1.32, 1.4, 0.52, 8, 8, 4);
-    const palmMesh = new THREE.Mesh(palmGeo, handMat);
-    palmMesh.position.y = -0.15;
-    handRoot.add(palmMesh);
+    // Act I World Group: Classical Fluted Ruins + Dawn Golden Lagoon Reflection + Cherry Petals
+    const lagoonGroup = new THREE.Group();
+    scene.add(lagoonGroup);
 
-    // Smooth knuckle bridge spheres
-    const knuckleSphere = new THREE.SphereGeometry(0.66, 24, 16);
-    knuckleSphere.scale(1.02, 0.95, 0.46);
-    const palmCore = new THREE.Mesh(knuckleSphere, handMat);
-    palmCore.position.y = -0.08;
-    handRoot.add(palmCore);
+    const lagoonEnvTex = createLagoonEnvTexture();
 
-    // 5 Articulated Fingers (Thumb + 4 Fingers)
-    const fingerSpecs = [
-      { x: -0.52, y: 0.52, len1: 0.62, len2: 0.48, r: 0.145, spread: 0.22, curl: 0.18 }, // Index
-      { x: -0.17, y: 0.58, len1: 0.7, len2: 0.52, r: 0.15, spread: 0.06, curl: 0.12 }, // Middle
-      { x: 0.19, y: 0.55, len1: 0.64, len2: 0.48, r: 0.145, spread: -0.07, curl: 0.2 }, // Ring
-      { x: 0.51, y: 0.46, len1: 0.48, len2: 0.38, r: 0.125, spread: -0.22, curl: 0.28 }, // Pinky
-    ];
-
-    const fingers: FingerJoint[] = [];
-    const segGeos: THREE.BufferGeometry[] = [armGeo, palmGeo, knuckleSphere];
-
-    for (const spec of fingerSpecs) {
-      const proximal = new THREE.Group();
-      proximal.position.set(spec.x, spec.y, 0);
-      proximal.rotation.z = spec.spread;
-
-      const g1 = new THREE.CapsuleGeometry(spec.r, spec.len1, 8, 16);
-      segGeos.push(g1);
-      const m1 = new THREE.Mesh(g1, handMat);
-      m1.position.y = spec.len1 * 0.5;
-      proximal.add(m1);
-
-      const distal = new THREE.Group();
-      distal.position.y = spec.len1;
-      const g2 = new THREE.CapsuleGeometry(spec.r * 0.88, spec.len2, 8, 16);
-      segGeos.push(g2);
-      const m2 = new THREE.Mesh(g2, handMat);
-      m2.position.y = spec.len2 * 0.5;
-      distal.add(m2);
-
-      proximal.add(distal);
-      handRoot.add(proximal);
-      fingers.push({ proximal, distal, baseCurl: spec.curl, spreadZ: spec.spread });
-    }
-
-    // Articulated Thumb
-    const thumbProx = new THREE.Group();
-    thumbProx.position.set(-0.68, -0.35, 0.12);
-    thumbProx.rotation.z = 0.72;
-    thumbProx.rotation.y = 0.35;
-    const tGeo1 = new THREE.CapsuleGeometry(0.165, 0.5, 8, 16);
-    const tGeo2 = new THREE.CapsuleGeometry(0.145, 0.42, 8, 16);
-    segGeos.push(tGeo1, tGeo2);
-    const tm1 = new THREE.Mesh(tGeo1, handMat);
-    tm1.position.y = 0.25;
-    thumbProx.add(tm1);
-    const thumbDist = new THREE.Group();
-    thumbDist.position.y = 0.5;
-    const tm2 = new THREE.Mesh(tGeo2, handMat);
-    tm2.position.y = 0.21;
-    thumbDist.add(tm2);
-    thumbProx.add(thumbDist);
-    handRoot.add(thumbProx);
-
-    // Floating Glass Shards / Orbital Elements around the Hand
-    const shardGeo = new THREE.PlaneGeometry(0.75, 0.48);
-    const shardMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      roughness: 0.08,
-      metalness: 0.1,
-      transmission: 0.75,
-      transparent: true,
-      opacity: 0.85,
+    const stoneMat = new THREE.MeshStandardMaterial({
+      color: 0xd6dfd2,
+      roughness: 0.74,
+      metalness: 0.08,
+    });
+    const mossMat = new THREE.MeshStandardMaterial({
+      color: 0x2f6f44,
+      roughness: 0.82,
       side: THREE.DoubleSide,
-      envMapIntensity: 1.6,
     });
-    const shards: Array<{ mesh: THREE.Mesh; angle: number; r: number; y: number }> = [];
-    for (let i = 0; i < 7; i++) {
-      const mesh = new THREE.Mesh(shardGeo, shardMat);
-      const angle = (i / 7) * Math.PI * 2;
-      const r = 1.9 + (i % 3) * 0.45;
-      const y = ((i % 3) - 1) * 0.75;
-      scene.add(mesh);
-      shards.push({ mesh, angle, r, y });
+
+    const leftCol = buildClassicalColumn(stoneMat, mossMat, disposables);
+    leftCol.position.set(-3.2, -2.55, -2.2);
+    leftCol.rotation.y = 0.4;
+    const rightCol = buildClassicalColumn(stoneMat, mossMat, disposables);
+    rightCol.position.set(3.2, -2.65, -2.5);
+    rightCol.rotation.y = -0.35;
+    lagoonGroup.add(leftCol, rightCol);
+
+    const waterGeo = new THREE.PlaneGeometry(28, 16, 56, 28);
+    waterGeo.rotateX(-Math.PI / 2);
+    disposables.push(waterGeo);
+    const waterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0f5143,
+      roughness: 0.09,
+      metalness: 0.78,
+      clearcoat: 1.0,
+      reflectivity: 1.0,
+      envMap: lagoonEnvTex,
+      envMapIntensity: 2.2,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = -1.65;
+    lagoonGroup.add(waterMesh);
+
+    // Floating Teardrop Sakura Petals in Lagoon Air
+    const sakuraShape = new THREE.Shape();
+    sakuraShape.moveTo(0, 0);
+    sakuraShape.quadraticCurveTo(0.08, 0.05, 0.04, 0.14);
+    sakuraShape.lineTo(0, 0.11);
+    sakuraShape.lineTo(-0.04, 0.14);
+    sakuraShape.quadraticCurveTo(-0.08, 0.05, 0, 0);
+    const petalGeo = new THREE.ShapeGeometry(sakuraShape, 6);
+    disposables.push(petalGeo);
+    const petalMat = new THREE.MeshBasicMaterial({
+      color: 0xfbcfe8,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const petals: Array<{ mesh: THREE.Mesh; speed: number; phase: number }> = [];
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.Mesh(petalGeo, petalMat);
+      m.position.set((Math.random() - 0.5) * 9.5, (Math.random() - 0.4) * 5, (Math.random() - 0.5) * 3);
+      lagoonGroup.add(m);
+      petals.push({ mesh: m, speed: 0.35 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2 });
     }
+
+    // Act II World Group: Full-Viewport Fluted Crimson Velvet Curtains + Clear Shattered Glass Shards
+    const theaterGroup = new THREE.Group();
+    scene.add(theaterGroup);
+
+    const curtainGeo = new THREE.PlaneGeometry(36, 26, 96, 20);
+    const curPos = curtainGeo.attributes.position;
+    for (let i = 0; i < curPos.count; i++) {
+      const x = curPos.getX(i);
+      const y = curPos.getY(i);
+      const pleat = Math.sin(x * 2.8) * 0.54 + Math.cos(x * 5.6) * 0.18;
+      curPos.setZ(i, pleat * (1 + Math.sin(y * 0.2) * 0.1));
+    }
+    curtainGeo.computeVertexNormals();
+    disposables.push(curtainGeo);
+
+    const curtainMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7a0f16,
+      roughness: 0.62,
+      metalness: 0.08,
+      sheen: 1.0,
+      sheenRoughness: 0.38,
+      sheenColor: new THREE.Color(0xf87171),
+      envMapIntensity: 0.65,
+    });
+    const curtainMesh = new THREE.Mesh(curtainGeo, curtainMat);
+    curtainMesh.position.set(0, -0.5, -3.8);
+    theaterGroup.add(curtainMesh);
+
+    const shardDefs = [
+      {
+        headline: "say it's the hardest",
+        subline: "thing they've ever done",
+        bigStat: '50%',
+        pos: new THREE.Vector3(-1.95, 1.05, 0.85),
+        rot: new THREE.Euler(0.06, 0.18, -0.05),
+      },
+      {
+        headline: 'Worst since 1988',
+        subline: 'Lowest share of young adults in 37 yrs',
+        pos: new THREE.Vector3(2.2, -0.05, 0.95),
+        rot: new THREE.Euler(-0.05, -0.18, 0.04),
+      },
+    ];
+    const shardTexList: THREE.CanvasTexture[] = [];
+    const shardGeo = new THREE.PlaneGeometry(2.55, 1.8);
+    disposables.push(shardGeo);
+    const shardMeshes = shardDefs.map((def) => {
+      const tex = createShardCardTexture(def.headline, def.subline, def.bigStat);
+      shardTexList.push(tex);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(shardGeo, mat);
+      mesh.position.copy(def.pos);
+      mesh.rotation.copy(def.rot);
+      theaterGroup.add(mesh);
+      return { mesh, base: def.pos.clone(), mat };
+    });
 
     const pointer = new THREE.Vector2(0, 0);
     let gripPulse = 0;
@@ -191,7 +557,7 @@ export default function DynamicHand() {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
-      camera.position.z = w < 640 ? 9.6 : 7.6;
+      camera.position.z = w < 640 ? 9.8 : 7.8;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -201,9 +567,11 @@ export default function DynamicHand() {
     dom.addEventListener('pointermove', onPointerMove);
     dom.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('resize', onResize);
+    const resizeObs = new ResizeObserver(onResize);
+    resizeObs.observe(container);
 
-    const lagoonCol = new THREE.Color(0x34d399);
-    const theaterCol = new THREE.Color(0xf87171);
+    const emeraldHandCol = new THREE.Color(0x22c55e);
+    const theaterHandCol = new THREE.Color(0xd99b84);
 
     let rafId = 0;
     const tick = (now: number) => {
@@ -211,37 +579,80 @@ export default function DynamicHand() {
       gripPulse *= 0.92;
 
       const isTheater = actRef.current === 'theater';
-      handMat.color.lerp(isTheater ? theaterCol : lagoonCol, 0.08);
-      rimLight.color.lerp(isTheater ? theaterCol : lagoonCol, 0.08);
+      lagoonGroup.visible = !isTheater;
+      secondaryHand.root.visible = !isTheater;
+      theaterGroup.visible = isTheater;
 
-      // Subtle anatomical breathing & pointer-tracking wrist orientation
-      const targetRotY = pointer.x * 0.55 + Math.sin(t * 0.7) * 0.12;
-      const targetRotX = -pointer.y * 0.35 + (isTheater ? 0.1 : -0.15);
-      handRoot.rotation.y += (targetRotY - handRoot.rotation.y) * 0.08;
-      handRoot.rotation.x += (targetRotX - handRoot.rotation.x) * 0.08;
-      handRoot.rotation.z = (isTheater ? -0.05 : -0.32) + Math.sin(t * 0.9) * 0.05;
-      handRoot.position.x = isTheater ? 0.85 : 1.15;
-      handRoot.position.y = -0.35 + Math.sin(t * 1.2) * 0.08;
+      handMat.color.lerp(isTheater ? theaterHandCol : emeraldHandCol, 0.08);
+      handMat.sheenColor.lerp(
+        new THREE.Color(isTheater ? 0xfca5a5 : 0x86efac),
+        0.08,
+      );
+      rimLight.color.lerp(new THREE.Color(isTheater ? 0xf87171 : 0x34d399), 0.08);
+      warmDawnLight.intensity = isTheater ? 2 : 16;
 
-      fingers.forEach((f, idx) => {
-        const wave = Math.sin(t * 1.8 - idx * 0.45) * 0.12 + gripPulse * 0.75;
-        f.proximal.rotation.x = f.baseCurl + Math.max(0, wave);
-        f.distal.rotation.x = f.baseCurl * 1.4 + Math.max(0, wave * 1.25);
-      });
-      thumbProx.rotation.x = 0.25 + gripPulse * 0.55;
-      thumbDist.rotation.x = 0.3 + gripPulse * 0.45;
-
-      for (let i = 0; i < shards.length; i++) {
-        const s = shards[i];
-        const a = s.angle + t * 0.28;
-        s.mesh.position.set(
-          Math.cos(a) * s.r + (isTheater ? 0.85 : 1.15),
-          s.y + Math.sin(t * 1.3 + i) * 0.16,
-          Math.sin(a) * s.r * 0.65,
+      if (!isTheater) {
+        // Act I Lagoon: emerald hand reaches gracefully across from left edge pointing beside JOB
+        primaryHand.root.position.set(-2.95 + pointer.x * 0.24, 0.25 + Math.sin(t * 1.1) * 0.1, 0.4);
+        primaryHand.root.rotation.set(
+          -0.25 + pointer.y * 0.22,
+          0.35 + pointer.x * 0.28,
+          -1.26 + Math.sin(t * 0.9) * 0.04,
         );
-        s.mesh.rotation.y = -a + t * 0.4;
-        s.mesh.rotation.x = Math.sin(t + i) * 0.25;
+        primaryHand.root.scale.setScalar(1.0);
+
+        // Animate mirror lagoon gentle water waves
+        const wAttr = waterGeo.attributes.position;
+        for (let i = 0; i < wAttr.count; i++) {
+          const wx = wAttr.getX(i);
+          const wz = wAttr.getZ(i);
+          wAttr.setY(i, Math.sin(wx * 0.9 + t * 1.4) * 0.035 + Math.cos(wz * 1.2 + t) * 0.025);
+        }
+        wAttr.needsUpdate = true;
+
+        petals.forEach((p, idx) => {
+          p.mesh.position.y -= 0.008 * p.speed;
+          p.mesh.position.x += Math.sin(t * p.speed + p.phase) * 0.006;
+          p.mesh.rotation.x += 0.02;
+          p.mesh.rotation.z += 0.015;
+          if (p.mesh.position.y < -1.7) {
+            p.mesh.position.y = 2.8;
+            p.mesh.position.x = (Math.random() - 0.5) * 9;
+          }
+          if (idx % 2 === 0) p.mesh.rotation.y += 0.01;
+        });
+
+        secondaryHand.root.rotation.x = -0.35 + pointer.y * 0.15;
+      } else {
+        // Act II Theater: hand rises upward through spotlight surrounded by jagged glass shards
+        primaryHand.root.position.set(
+          pointer.x * 0.35,
+          -0.85 + Math.sin(t * 1.1) * 0.08,
+          0.25,
+        );
+        primaryHand.root.rotation.set(
+          -0.12 - pointer.y * 0.22,
+          pointer.x * 0.45 + Math.sin(t * 0.7) * 0.1,
+          -0.12,
+        );
+        primaryHand.root.scale.setScalar(1.1);
+
+        shardMeshes.forEach((s, i) => {
+          s.mesh.position.y = s.base.y + Math.sin(t * 1.25 + i * 1.6) * 0.1;
+          s.mesh.position.x = s.base.x + pointer.x * (0.24 - i * 0.08);
+          s.mesh.rotation.y = (i === 0 ? 0.18 : -0.18) + pointer.x * 0.16;
+        });
       }
+
+      // Organic finger curl articulation on pointer click
+      primaryHand.fingers.forEach((f, idx) => {
+        const wave = Math.sin(t * 1.9 - idx * 0.45) * 0.08 + gripPulse * 0.65;
+        f.proximal.rotation.x = f.baseCurl + Math.max(0, wave);
+        f.middle.rotation.x = f.baseCurl * 1.15 + Math.max(0, wave * 0.85);
+        f.distal.rotation.x = f.baseCurl * 1.3 + Math.max(0, wave * 0.6);
+      });
+      primaryHand.thumbProx.rotation.x = 0.2 + gripPulse * 0.45;
+      primaryHand.thumbDist.rotation.x = 0.25 + gripPulse * 0.35;
 
       renderer.render(scene, camera);
       rafId = requestAnimationFrame(tick);
@@ -251,13 +662,21 @@ export default function DynamicHand() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      resizeObs.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('resize', onResize);
-      segGeos.forEach((g) => g.dispose());
-      shardGeo.dispose();
+      disposables.forEach((g) => g.dispose());
+      shardTexList.forEach((tx) => tx.dispose());
+      lagoonEnvTex.dispose();
+      shardMeshes.forEach((s) => s.mat.dispose());
       handMat.dispose();
-      shardMat.dispose();
+      skinMat.dispose();
+      stoneMat.dispose();
+      mossMat.dispose();
+      waterMat.dispose();
+      petalMat.dispose();
+      curtainMat.dispose();
       envRT.dispose();
       pmrem.dispose();
       renderer.dispose();
@@ -269,15 +688,15 @@ export default function DynamicHand() {
     roleFilter === 'ALL' ? ROLES : ROLES.filter((r) => r.tag.includes(roleFilter));
 
   return (
-    <div className="min-h-screen w-full bg-[#091c16] text-white">
+    <div className="min-h-screen w-full bg-[#071813] text-white">
       {/* Guild Navbar */}
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/15 bg-black/35 px-6 py-3.5 backdrop-blur-xl sm:px-12">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/10 bg-black/30 px-6 py-3.5 backdrop-blur-xl sm:px-12">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-emerald-300" />
           <span className="text-sm font-bold tracking-tight">VERVE GUILD</span>
         </div>
 
-        <nav className="hidden items-center gap-8 text-xs font-medium text-white/75 md:flex">
+        <nav className="hidden items-center gap-8 text-xs font-medium text-white/80 md:flex">
           <button
             type="button"
             onClick={() => document.getElementById('stage')?.scrollIntoView({ behavior: 'smooth' })}
@@ -310,70 +729,88 @@ export default function DynamicHand() {
         </button>
       </header>
 
-      {/* SECTION 1: Dual-Stage Dynamic Hand Hero */}
+      {/* SECTION 1: Dual-Stage Sculpted Dynamic Hand Hero matching reference video */}
       <section
         id="stage"
-        className="relative flex min-h-screen w-full items-center overflow-hidden pt-16 transition-all duration-700"
+        className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden pt-16 transition-all duration-700"
         style={{
           background:
             act === 'lagoon'
-              ? 'radial-gradient(circle at 55% 45%, #86efac 0%, #10b981 36%, #064e3b 78%, #042f2e 100%)'
-              : 'radial-gradient(circle at 55% 45%, #b91c1c 0%, #7f1d1d 42%, #3b0709 80%, #140203 100%)',
+              ? 'radial-gradient(circle at 50% 42%, #ecfdf5 0%, #86efac 26%, #145345 64%, #062822 100%)'
+              : 'radial-gradient(circle at 50% 35%, #b91c1c 0%, #7f1d1d 45%, #2b0406 85%, #120102 100%)',
         }}
       >
-        {/* Subtle Stage Texture */}
-        {act === 'theater' && (
-          <div
-            className="pointer-events-none absolute inset-0 opacity-30"
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(90deg, rgba(0,0,0,0.4) 0px, transparent 36px, rgba(0,0,0,0.35) 72px)',
-            }}
-          />
-        )}
-
         <div ref={canvasRef} className="absolute inset-0 z-10 cursor-pointer" />
 
-        <div className="pointer-events-none relative z-20 mx-auto flex w-full max-w-7xl flex-col justify-between gap-10 px-6 py-16 sm:px-12 lg:flex-row lg:items-end">
-          <div className="max-w-lg rounded-3xl bg-black/15 p-5 backdrop-blur-[2px] drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)] sm:p-6">
-            <p className="font-mono-code text-[11px] uppercase tracking-[0.26em] text-white/80">
-              {act === 'lagoon' ? 'CAREER COMPANION // ACT I' : 'MARKET REALITY // ACT II'}
-            </p>
-            <h1 className="mt-2 text-5xl font-normal leading-[0.95] tracking-tight sm:text-7xl font-serif-editorial">
-              {act === 'lagoon' ? (
-                <>
-                  Your next chapter, <span className="italic">in hand.</span>
-                </>
-              ) : (
-                <>
-                  50% of creative talent <span className="italic">outgrew job boards.</span>
-                </>
-              )}
-            </h1>
-            <p className="mt-4 text-sm leading-relaxed text-white/85">
-              Move cursor to steer the sculpted 3D hand or click to flex grip. Switch between Dawn Lagoon and Crimson Theater acts.
-            </p>
-          </div>
+        {/* Centered Editorial Title Layer matching reference */}
+        <div className="pointer-events-none relative z-20 flex flex-1 flex-col items-center justify-center px-6 text-center">
+          {act === 'lagoon' ? (
+            <div className="translate-y-[-8%]">
+              <p className="font-mono-code text-[10px] uppercase tracking-[0.28em] text-emerald-950/70">
+                CAREER COMPANION // ACT I
+              </p>
+              <h1
+                className="mt-1 font-serif-editorial text-[5.5rem] font-normal italic leading-none tracking-tight sm:text-[8.5rem]"
+                style={{
+                  background: 'linear-gradient(180deg, #22c55e 0%, #059669 55%, #064e3b 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  filter: 'drop-shadow(0 10px 28px rgba(6,78,59,0.28))',
+                }}
+              >
+                JOB
+              </h1>
+              <p className="mx-auto mt-2 max-w-md text-xs font-medium text-emerald-950/80 sm:text-sm">
+                Move cursor to steer the sculpted emerald hand or click to flex grip across classical dawn ruins.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-auto mb-6 rounded-2xl border border-white/15 bg-black/60 px-6 py-3 shadow-2xl backdrop-blur-md">
+              <p className="font-mono-code text-[10px] uppercase tracking-[0.28em] text-rose-300">
+                MARKET REALITY // ACT II
+              </p>
+              <p className="mt-1 max-w-md text-xs text-white/90 sm:text-sm">
+                Inspect shattered employment insights floating before fluted crimson velvet curtains.
+              </p>
+            </div>
+          )}
+        </div>
 
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-full border border-white/25 bg-black/35 p-1.5 backdrop-blur-md">
+        {/* Bottom Dock matching video ("Beta is open to everyone. Start now" + Act Toggle) */}
+        <div className="pointer-events-none relative z-30 mx-auto mb-8 flex flex-col items-center gap-3 px-4">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-white/15 bg-black/80 px-4 py-2.5 shadow-2xl backdrop-blur-xl">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            <span className="text-xs text-white/90">
+              Beta is open to everyone. Start now
+            </span>
             <button
               type="button"
-              onClick={() => setAct('lagoon')}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                act === 'lagoon' ? 'bg-emerald-300 text-black' : 'text-white/80 hover:text-white'
-              }`}
+              onClick={() => document.getElementById('beta')?.scrollIntoView({ behavior: 'smooth' })}
+              className="rounded-lg bg-white px-3.5 py-1.5 text-xs font-bold text-black transition hover:bg-emerald-300"
             >
-              Act I · Lagoon Dawn
+              Join Beta
             </button>
-            <button
-              type="button"
-              onClick={() => setAct('theater')}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                act === 'theater' ? 'bg-rose-400 text-black' : 'text-white/80 hover:text-white'
-              }`}
-            >
-              Act II · Crimson Stage
-            </button>
+            <span className="hidden h-4 w-px bg-white/15 sm:inline-block" />
+            <div className="flex items-center gap-1 rounded-lg bg-white/10 p-0.5">
+              <button
+                type="button"
+                onClick={() => setAct('lagoon')}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                  act === 'lagoon' ? 'bg-emerald-300 text-black' : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Act I · Lagoon Dawn
+              </button>
+              <button
+                type="button"
+                onClick={() => setAct('theater')}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                  act === 'theater' ? 'bg-rose-400 text-black' : 'text-white/75 hover:text-white'
+                }`}
+              >
+                Act II · Crimson Stage
+              </button>
+            </div>
           </div>
         </div>
       </section>

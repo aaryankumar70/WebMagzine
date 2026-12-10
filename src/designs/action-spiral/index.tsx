@@ -6,68 +6,89 @@ import { useLenis } from '../../hooks/useLenis';
 
 interface SpiralProject {
   id: string;
-  title: string;
+  titleLine1: string;
+  titleLine2: string;
   client: string;
   category: 'WEBSITES' | 'INSTALLATIONS' | 'AR / VR / XR' | 'MULTIPLAYER' | 'GAMES';
   accent: string;
+  tint: string;
   img: string;
+  year: string;
   desc: string;
 }
 
 const PROJECTS: SpiralProject[] = [
   {
     id: 'gears-xbox',
-    title: 'GEARS / XBOX',
+    titleLine1: 'GEARS',
+    titleLine2: 'XBOX',
     client: 'Microsoft Gaming',
     category: 'WEBSITES',
     accent: '#22d3ee',
+    tint: 'rgba(18, 92, 112, 0.58)',
     img: '/assets/editorial-object.jpg',
-    desc: 'Interactive WebGL campaign chronicle celebrating next-gen console hardware.',
+    year: '2026',
+    desc: 'Interactive WebGL campaign chronicle celebrating next-gen hardware engineering with real-time light refraction.',
   },
   {
     id: 'frontier',
-    title: 'FRONTIER WITHIN',
+    titleLine1: 'FRONTIER',
+    titleLine2: 'WITHIN',
     client: 'National Geographic Lab',
     category: 'INSTALLATIONS',
-    accent: '#a855f7',
-    img: '/assets/editorial-coastal.jpg',
-    desc: 'Multi-screen spatial audio-reactive dome installation for museum audiences.',
+    accent: '#e879f9',
+    tint: 'rgba(98, 42, 128, 0.56)',
+    img: '/assets/spiral-installation.jpg',
+    year: '2026',
+    desc: 'Multi-screen spatial audio-reactive crystal installation inside a darkened brutalist museum pavilion.',
   },
   {
     id: 'google-racer',
-    title: 'GOOGLE RACER',
+    titleLine1: 'Google',
+    titleLine2: 'RACER',
     client: 'Chrome Creative Lab',
     category: 'MULTIPLAYER',
-    accent: '#facc15',
+    accent: '#fb923c',
+    tint: 'rgba(128, 66, 28, 0.58)',
     img: '/assets/lando-back.jpg',
-    desc: 'Cross-device real-time multiplayer slot-car track spanning paired phones.',
+    year: '2025',
+    desc: 'Cross-device real-time multiplayer slot-car track spanning paired phones via low-latency WebSockets.',
   },
   {
     id: 'hogwarts',
-    title: 'WELCOME TO HOGWARTS',
+    titleLine1: 'WELCOME TO',
+    titleLine2: 'HOGWARTS',
     client: 'Interactive Archive',
     category: 'AR / VR / XR',
-    accent: '#fb7185',
+    accent: '#93c5fd',
+    tint: 'rgba(38, 64, 108, 0.58)',
     img: '/assets/editorial-arch.jpg',
-    desc: 'Spatial WebXR storybook portal with volumetric particle lighting.',
+    year: '2025',
+    desc: 'Spatial WebXR storybook portal powered by volumetric particle fog and procedural lantern shaders.',
   },
   {
     id: 'chrome-craft',
-    title: 'IRIDESCENT CORE',
+    titleLine1: 'DICHROIC',
+    titleLine2: 'MONOLITH',
     client: 'Atelier Vera',
-    category: 'WEBSITES',
+    category: 'INSTALLATIONS',
     accent: '#818cf8',
+    tint: 'rgba(49, 46, 129, 0.56)',
     img: '/assets/metalab-chrome.jpg',
-    desc: 'Sculptural WebGL launch experience powered by custom environment shaders.',
+    year: '2026',
+    desc: 'Sculptural WebGL launch experience pairing refractive dichroic glass panes with spatial audio synthesis.',
   },
   {
     id: 'botanical-vr',
-    title: 'BOTANICA ARENA',
-    client: 'Mana Experience',
+    titleLine1: 'AOMU',
+    titleLine2: 'RITUALS',
+    client: 'AOMU Studio',
     category: 'GAMES',
-    accent: '#34d399',
-    img: '/assets/editorial-botanical.jpg',
-    desc: 'Playful physics mini-game built inside a responsive product drop.',
+    accent: '#c084fc',
+    tint: 'rgba(59, 28, 92, 0.58)',
+    img: '/assets/gems-aomu.jpg',
+    year: '2026',
+    desc: 'Playful sensory WebGL micro-world exploring glass vessel acoustics and mist dispersion.',
   },
 ];
 
@@ -80,36 +101,53 @@ const CATEGORIES = [
   'GAMES',
 ] as const;
 
-function createGlassCardTexture(
+function createGlowSpriteTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.25, 'rgba(186,230,253,0.75)');
+  grad.addColorStop(0.6, 'rgba(216,180,254,0.22)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createRefractivePanelTexture(
   project: SpiralProject,
   photo?: HTMLImageElement,
 ): THREE.CanvasTexture {
-  const w = 720;
-  const h = 480;
+  const w = 960;
+  const h = 580;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
   ctx.clearRect(0, 0, w, h);
-  ctx.beginPath();
-  ctx.roundRect(4, 4, w - 8, h - 8, 28);
   ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(6, 6, w - 12, h - 12, 26);
   ctx.clip();
 
-  // Frosted glass tint backdrop
-  ctx.fillStyle = 'rgba(18, 28, 38, 0.58)';
+  // Frosted colored glass base
+  ctx.fillStyle = project.tint;
   ctx.fillRect(0, 0, w, h);
 
   if (photo) {
     ctx.save();
-    ctx.globalAlpha = 0.78;
+    ctx.globalAlpha = 0.72;
     const ir = photo.naturalWidth / Math.max(photo.naturalHeight, 1);
     const br = w / h;
-    let sx = 0,
-      sy = 0,
-      sw = photo.naturalWidth,
-      sh = photo.naturalHeight;
+    let sx = 0;
+    let sy = 0;
+    let sw = photo.naturalWidth;
+    let sh = photo.naturalHeight;
     if (ir > br) {
       sw = photo.naturalHeight * br;
       sx = (photo.naturalWidth - sw) * 0.5;
@@ -121,31 +159,65 @@ function createGlassCardTexture(
     ctx.restore();
   }
 
-  const scrim = ctx.createLinearGradient(0, 0, 0, h);
-  scrim.addColorStop(0, 'rgba(10, 16, 24, 0.12)');
-  scrim.addColorStop(0.55, 'rgba(10, 16, 24, 0.28)');
-  scrim.addColorStop(1, 'rgba(8, 12, 18, 0.86)');
-  ctx.fillStyle = scrim;
+  // Atmospheric studio haze & diagonal glass specular sheen
+  const baseGrad = ctx.createLinearGradient(0, 0, w, h);
+  baseGrad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+  baseGrad.addColorStop(0.45, 'rgba(10, 16, 26, 0.28)');
+  baseGrad.addColorStop(1, 'rgba(6, 10, 18, 0.78)');
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
+  // Diagonal specular glaze highlight across top-left glass pane
+  const sheen = ctx.createLinearGradient(0, 0, w * 0.65, h * 0.65);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+  sheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.04)');
+  sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, w, h);
+
+  // Top-left category hairline badge + top-right project index
   ctx.fillStyle = project.accent;
-  ctx.font = '600 17px "JetBrains Mono", monospace';
-  ctx.fillText(project.category, 38, 56);
+  ctx.fillRect(46, 48, 22, 2);
+  ctx.font = '600 18px "JetBrains Mono", monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fillText(project.category, 78, 54);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.52)';
+  ctx.fillText(`// ${project.year}`, w - 46, 54);
+  ctx.textAlign = 'left';
+
+  // Crisp stacked architectural display title matching Active Theory glass cards
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = '300 58px "Space Grotesk", sans-serif';
+  ctx.fillText(project.titleLine1, 46, h * 0.56);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 48px "Space Grotesk", sans-serif';
-  ctx.fillText(project.title, 38, h - 78);
+  ctx.font = '600 72px "Space Grotesk", sans-serif';
+  ctx.fillText(project.titleLine2, 46, h * 0.56 + 76);
 
+  // Client footer + interactive crosshair glyph
   ctx.fillStyle = 'rgba(255,255,255,0.68)';
-  ctx.font = '400 20px "Space Grotesk", sans-serif';
-  ctx.fillText(project.client, 38, h - 38);
+  ctx.font = '400 20px "JetBrains Mono", monospace';
+  ctx.fillText(project.client.toUpperCase(), 46, h - 44);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(w - 58, h - 52, 12, 0, Math.PI * 2);
+  ctx.stroke();
 
   ctx.restore();
 
+  // Sharp glass chamfer outer rim + luminous colored top accent stroke
   ctx.beginPath();
-  ctx.roundRect(4, 4, w - 8, h - 8, 28);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-  ctx.lineWidth = 3;
+  ctx.roundRect(6, 6, w - 12, h - 12, 26);
+  const borderGrad = ctx.createLinearGradient(0, 0, w, h);
+  borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  borderGrad.addColorStop(0.5, project.accent);
+  borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.25)');
+  ctx.strokeStyle = borderGrad;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -154,10 +226,28 @@ function createGlassCardTexture(
   return tex;
 }
 
+function createCuppedPetalGeometry(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.quadraticCurveTo(0.18, 0.28, 0.04, 0.62);
+  shape.quadraticCurveTo(0, 0.68, -0.04, 0.62);
+  shape.quadraticCurveTo(-0.18, 0.28, 0, 0);
+  const geo = new THREE.ShapeGeometry(shape, 10);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i);
+    pos.setZ(i, Math.sin(py * 2.4) * 0.08 - (px * px) * 0.45);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export default function ActionSpiral() {
   useLenis(true);
   const trackRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const reticleRef = useRef<HTMLDivElement>(null);
   const [activeCat, setActiveCat] = useState<(typeof CATEGORIES)[number]>('ALL');
   const [selected, setSelected] = useState<SpiralProject | null>(null);
   const [askOpen, setAskOpen] = useState(false);
@@ -175,10 +265,10 @@ export default function ActionSpiral() {
     const height = container.clientHeight || window.innerHeight;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x06090e, 0.045);
+    scene.fog = new THREE.FogExp2(0x060b12, 0.048);
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.2, 8.6);
+    camera.position.set(0, 0.15, 8.8);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -188,118 +278,194 @@ export default function ActionSpiral() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.25;
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
 
-    const cyanLight = new THREE.PointLight(0x22d3ee, 14, 18);
-    cyanLight.position.set(3, 3, 4);
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+    const cyanLight = new THREE.PointLight(0x22d3ee, 22, 20);
+    cyanLight.position.set(2.8, 3.6, 4.2);
     scene.add(cyanLight);
 
-    const roseLight = new THREE.PointLight(0xf472b6, 12, 18);
-    roseLight.position.set(-3, -2, 3);
-    scene.add(roseLight);
+    const magentaLight = new THREE.PointLight(0xe879f9, 18, 20);
+    magentaLight.position.set(-3.2, -1.8, 3.5);
+    scene.add(magentaLight);
 
-    // Central Sculptural Glass Spine
+    const rimBackLight = new THREE.DirectionalLight(0xa5f3fc, 2.2);
+    rimBackLight.position.set(0, 4, -5);
+    scene.add(rimBackLight);
+
+    // Sculptural Braided Iridescent Glass Spine + Crystal Flora Blooms
     const spineGroup = new THREE.Group();
     scene.add(spineGroup);
 
-    const spineGeo = new THREE.CylinderGeometry(0.42, 0.42, 13, 32, 36, true);
-    const posAttr = spineGeo.attributes.position;
-    for (let i = 0; i < posAttr.count; i++) {
-      const y = posAttr.getY(i);
-      const x = posAttr.getX(i);
-      const z = posAttr.getZ(i);
-      const pinch = 1 + Math.sin(y * 1.4) * 0.24;
-      posAttr.setXYZ(i, x * pinch + Math.sin(y * 0.8) * 0.12, y, z * pinch);
-    }
-    spineGeo.computeVertexNormals();
-
-    const spineMat = new THREE.MeshPhysicalMaterial({
-      color: 0xbef8ff,
-      roughness: 0.08,
-      metalness: 0.1,
-      transmission: 0.72,
-      thickness: 1.4,
-      ior: 1.45,
-      iridescence: 0.85,
+    const glassSpineMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd8f3ff,
+      roughness: 0.05,
+      metalness: 0.08,
+      transmission: 0.88,
+      thickness: 1.8,
+      ior: 1.52,
+      iridescence: 1.0,
+      iridescenceIOR: 1.75,
+      clearcoat: 1.0,
       transparent: true,
-      opacity: 0.88,
-      envMapIntensity: 1.8,
+      opacity: 0.92,
+      envMapIntensity: 2.2,
     });
-    const spineMesh = new THREE.Mesh(spineGeo, spineMat);
-    spineGroup.add(spineMesh);
 
-    // Crystalline Flora Petals clinging to & orbiting the glass spine
-    const petalGeo = new THREE.OctahedronGeometry(0.14, 0);
-    petalGeo.scale(1.2, 2.2, 0.35);
-    const petalMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf0abfc,
-      roughness: 0.14,
-      metalness: 0.25,
-      iridescence: 1,
-      clearcoat: 0.9,
-      envMapIntensity: 1.5,
+    // Twin intertwined organic helical glass veins + sculpted central core
+    const helixPtsA: THREE.Vector3[] = [];
+    const helixPtsB: THREE.Vector3[] = [];
+    const helixPtsCore: THREE.Vector3[] = [];
+    for (let i = 0; i <= 72; i++) {
+      const tNorm = i / 72;
+      const y = (tNorm - 0.5) * 14;
+      const a = tNorm * Math.PI * 6;
+      const rad = 0.28 + Math.sin(tNorm * Math.PI * 3) * 0.12;
+      helixPtsA.push(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad));
+      helixPtsB.push(new THREE.Vector3(Math.cos(a + Math.PI) * rad, y, Math.sin(a + Math.PI) * rad));
+      helixPtsCore.push(new THREE.Vector3(Math.sin(a * 0.5) * 0.08, y, Math.cos(a * 0.5) * 0.08));
+    }
+    const strandGeoA = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsA), 96, 0.14, 14, false);
+    const strandGeoB = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsB), 96, 0.11, 14, false);
+    const coreGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsCore), 96, 0.24, 18, false);
+    spineGroup.add(
+      new THREE.Mesh(coreGeo, glassSpineMat),
+      new THREE.Mesh(strandGeoA, glassSpineMat),
+      new THREE.Mesh(strandGeoB, glassSpineMat),
+    );
+
+    // Dense Open-Blooming Crystalline Lotus Petals wrapping the spine
+    const petalGeo = createCuppedPetalGeometry();
+    const crystalFlowerMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe9d5ff,
+      emissive: 0x3b0764,
+      emissiveIntensity: 0.26,
+      roughness: 0.08,
+      metalness: 0.14,
+      transmission: 0.78,
+      thickness: 0.4,
+      iridescence: 1.0,
+      iridescenceIOR: 1.95,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.84,
+      side: THREE.DoubleSide,
+      envMapIntensity: 2.2,
     });
-    const PETAL_COUNT = 95;
-    const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
-    const dummy = new THREE.Object3D();
-    const petalSeeds = Array.from({ length: PETAL_COUNT }, (_, i) => ({
-      y: (i / PETAL_COUNT - 0.5) * 11.5,
-      angle: i * 2.3999,
-      r: 0.48 + (i % 5) * 0.14,
-      spin: 0.5 + (i % 7) * 0.15,
-    }));
-    spineGroup.add(petalMesh);
+    const turquoiseBloomMat = new THREE.MeshPhysicalMaterial({
+      color: 0xa5f3fc,
+      emissive: 0x083344,
+      emissiveIntensity: 0.24,
+      roughness: 0.1,
+      metalness: 0.12,
+      transmission: 0.78,
+      thickness: 0.4,
+      iridescence: 1.0,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.82,
+      side: THREE.DoubleSide,
+      envMapIntensity: 2.2,
+    });
 
-    // Spiraling Frosted Glass Project Cards
-    const cardGeo = new THREE.PlaneGeometry(2.55, 1.7, 16, 8);
-    // Subtle concave curve along each panel
+    const flowerClusters: THREE.Group[] = [];
+    const CLUSTER_COUNT = 26;
+    for (let c = 0; c < CLUSTER_COUNT; c++) {
+      const cluster = new THREE.Group();
+      const tNorm = c / (CLUSTER_COUNT - 1);
+      const y = (tNorm - 0.5) * 11.4;
+      const angle = c * 1.92;
+      const offsetR = 0.24 + (c % 3) * 0.1;
+      cluster.position.set(Math.cos(angle) * offsetR, y, Math.sin(angle) * offsetR);
+      cluster.rotation.set((c % 2 === 0 ? 1 : -1) * 0.48, -angle + Math.PI * 0.5, 0.3);
+
+      const petalsPerBloom = 7;
+      const mat = c % 2 === 0 ? crystalFlowerMat : turquoiseBloomMat;
+      for (let p = 0; p < petalsPerBloom; p++) {
+        const petal = new THREE.Mesh(petalGeo, mat);
+        petal.rotation.y = (p / petalsPerBloom) * Math.PI * 2;
+        petal.rotation.x = 0.98 + (p % 2) * 0.24;
+        const sc = 0.75 + (c % 4) * 0.16;
+        petal.scale.setScalar(sc);
+        cluster.add(petal);
+      }
+      spineGroup.add(cluster);
+      flowerClusters.push(cluster);
+    }
+
+    // Floating Atmospheric Bokeh & Crystal Dust Particles
+    const glowTex = createGlowSpriteTexture();
+    const DUST_COUNT = 220;
+    const dustPositions = new Float32Array(DUST_COUNT * 3);
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.6 + Math.random() * 5.2;
+      dustPositions[i * 3] = Math.cos(a) * r;
+      dustPositions[i * 3 + 1] = (Math.random() - 0.5) * 12;
+      dustPositions[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const dustMat = new THREE.PointsMaterial({
+      size: 0.18,
+      map: glowTex,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      color: 0xbae6fd,
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    // Spiraling Wide Curved Frosted Glass Project Panels
+    const cardGeo = new THREE.PlaneGeometry(2.85, 1.72, 20, 8);
     const cPos = cardGeo.attributes.position;
     for (let i = 0; i < cPos.count; i++) {
       const x = cPos.getX(i);
-      cPos.setZ(i, -(x * x) * 0.08);
+      cPos.setZ(i, -(x * x) * 0.055);
     }
     cardGeo.computeVertexNormals();
 
     const textures: THREE.CanvasTexture[] = [];
     const cardMaterials: THREE.MeshBasicMaterial[] = [];
-    const cardMeshes: THREE.Group[] = [];
+    const cardGroups: THREE.Group[] = [];
     const raycastTargets: THREE.Mesh[] = [];
 
     PROJECTS.forEach((proj, idx) => {
-      const tex = createGlassCardTexture(proj);
+      const tex = createRefractivePanelTexture(proj);
       textures.push(tex);
       const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        opacity: 0.94,
+        opacity: 0.96,
         side: THREE.FrontSide,
       });
       cardMaterials.push(mat);
 
-      // Front + right-reading rotated Back planes so panels never show mirror-flipped typography
       const group = new THREE.Group();
       const frontMesh = new THREE.Mesh(cardGeo, mat);
-      frontMesh.position.z = 0.01;
+      frontMesh.position.z = 0.012;
       frontMesh.userData = { projectIndex: idx };
 
       const backMesh = new THREE.Mesh(cardGeo, mat);
-      backMesh.position.z = -0.01;
+      backMesh.position.z = -0.012;
       backMesh.rotation.y = Math.PI;
       backMesh.userData = { projectIndex: idx };
 
       group.add(frontMesh, backMesh);
       scene.add(group);
-      cardMeshes.push(group);
+      cardGroups.push(group);
       raycastTargets.push(frontMesh, backMesh);
 
       const img = new Image();
       img.onload = () => {
-        const hydrated = createGlassCardTexture(proj, img);
+        const hydrated = createRefractivePanelTexture(proj, img);
         textures[idx]?.dispose();
         textures[idx] = hydrated;
         mat.map = hydrated;
@@ -310,21 +476,28 @@ export default function ActionSpiral() {
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-99, -99);
-    let targetSpiral = 0.2;
-    let currentSpiral = 0.2;
+    const pointerTarget = new THREE.Vector2(0, 0);
+    let targetSpiral = 0.25;
+    let currentSpiral = 0.25;
     let hoveredIdx = -1;
 
     const onScroll = () => {
       const rect = track.getBoundingClientRect();
       const maxPx = Math.max(track.offsetHeight - window.innerHeight, 1);
       const p = Math.min(Math.max(-rect.top / maxPx, 0), 1);
-      targetSpiral = p * Math.PI * 2.2;
+      targetSpiral = 0.25 + p * Math.PI * 2.5;
     };
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      pointerTarget.set(pointer.x * 0.45, pointer.y * 0.28);
+
+      if (reticleRef.current) {
+        reticleRef.current.style.transform = `translate3d(${e.clientX - 18}px, ${e.clientY - 18}px, 0)`;
+        reticleRef.current.style.opacity = '1';
+      }
     };
 
     const onPointerClick = () => {
@@ -338,7 +511,7 @@ export default function ActionSpiral() {
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
-      camera.position.z = w < 640 ? 11.2 : 8.6;
+      camera.position.z = w < 640 ? 11.4 : 8.8;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -356,48 +529,46 @@ export default function ActionSpiral() {
       const t = now * 0.001;
       currentSpiral += (targetSpiral - currentSpiral) * 0.085;
 
-      spineGroup.rotation.y = currentSpiral * 0.65 + t * 0.14;
+      // Subtle parallax camera drift matching video
+      camera.position.x += (pointerTarget.x - camera.position.x) * 0.05;
+      camera.position.y += (0.15 + pointerTarget.y - camera.position.y) * 0.05;
+      camera.lookAt(0, 0, 0);
 
-      for (let i = 0; i < PETAL_COUNT; i++) {
-        const s = petalSeeds[i];
-        dummy.position.set(
-          Math.cos(s.angle + t * 0.25) * s.r,
-          s.y + Math.sin(t * 0.8 + i) * 0.08,
-          Math.sin(s.angle + t * 0.25) * s.r,
-        );
-        dummy.rotation.set(t * s.spin, s.angle, i * 0.4);
-        dummy.updateMatrix();
-        petalMesh.setMatrixAt(i, dummy.matrix);
+      spineGroup.rotation.y = currentSpiral * 0.72 + t * 0.14;
+      dustPoints.rotation.y = -t * 0.05;
+
+      for (let c = 0; c < flowerClusters.length; c++) {
+        const pulse = 1 + Math.sin(t * 1.8 + c * 0.4) * 0.06;
+        flowerClusters[c].scale.setScalar(pulse);
       }
-      petalMesh.instanceMatrix.needsUpdate = true;
 
       const catFilter = activeCatRef.current;
 
-      for (let i = 0; i < cardMeshes.length; i++) {
-        const mesh = cardMeshes[i];
+      for (let i = 0; i < cardGroups.length; i++) {
+        const group = cardGroups[i];
         const proj = PROJECTS[i];
-        const theta = i * 1.15 - currentSpiral + t * 0.08;
-        const radius = 2.65;
-        const yPos = (i - 2.3) * 1.15 + Math.sin(currentSpiral + i) * 0.35;
+        const theta = i * 1.32 - currentSpiral + t * 0.06;
+        const radius = 3.15;
+        const yPos = ((i - 2.4) * 1.12 + Math.sin(currentSpiral * 0.8 + i) * 0.36) * 0.68;
 
-        mesh.position.set(Math.sin(theta) * radius, yPos * 0.65, Math.cos(theta) * radius);
-        mesh.rotation.y = theta;
+        group.position.set(Math.sin(theta) * radius, yPos, Math.cos(theta) * radius);
+        group.rotation.y = theta;
 
         const matches = catFilter === 'ALL' || proj.category === catFilter;
-        const targetOp = matches ? (hoveredIdx === i ? 1.0 : 0.9) : 0.18;
+        const targetOp = matches ? (hoveredIdx === i ? 1.0 : 0.93) : 0.14;
         cardMaterials[i].opacity += (targetOp - cardMaterials[i].opacity) * 0.12;
-        const sc = hoveredIdx === i ? 1.08 : 1.0;
-        mesh.scale.lerp(new THREE.Vector3(sc, sc, sc), 0.14);
+        const sc = hoveredIdx === i ? 1.06 : 1.0;
+        group.scale.lerp(new THREE.Vector3(sc, sc, sc), 0.14);
       }
 
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(raycastTargets, false);
       if (hits.length > 0) {
         hoveredIdx = hits[0].object.userData.projectIndex as number;
-        dom.style.cursor = 'pointer';
+        dom.style.cursor = 'none';
       } else {
         hoveredIdx = -1;
-        dom.style.cursor = 'default';
+        dom.style.cursor = 'none';
       }
 
       renderer.render(scene, camera);
@@ -412,11 +583,17 @@ export default function ActionSpiral() {
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('click', onPointerClick);
       window.removeEventListener('resize', onResize);
-      spineGeo.dispose();
-      spineMat.dispose();
+      strandGeoA.dispose();
+      strandGeoB.dispose();
+      coreGeo.dispose();
       petalGeo.dispose();
-      petalMat.dispose();
+      dustGeo.dispose();
       cardGeo.dispose();
+      glowTex.dispose();
+      glassSpineMat.dispose();
+      crystalFlowerMat.dispose();
+      turquoiseBloomMat.dispose();
+      dustMat.dispose();
       textures.forEach((tx) => tx.dispose());
       cardMaterials.forEach((m) => m.dispose());
       envRT.dispose();
@@ -427,63 +604,64 @@ export default function ActionSpiral() {
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-[#06090e] text-white">
-      {/* Studio Navbar */}
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-white/10 bg-[#06090e]/70 px-6 py-3.5 backdrop-blur-xl sm:px-12">
-        <div className="flex items-center gap-2.5">
-          <Sparkles className="h-4 w-4 text-cyan-300" />
-          <span className="text-sm font-bold tracking-[0.16em]">VERDANT</span>
+    <div className="min-h-screen w-full bg-[#060b12] text-white">
+      {/* Studio HUD Top Bar matching Active Theory reference */}
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-6 py-5 sm:px-12">
+        <div className="flex items-center gap-2.5 rounded-full border border-white/15 bg-black/35 px-3.5 py-1.5 backdrop-blur-xl">
+          <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+          <span className="font-mono-code text-[11px] font-bold tracking-[0.22em]">VERDANT</span>
         </div>
-        <nav className="hidden items-center gap-7 text-xs font-medium text-slate-300 md:flex">
+        <nav className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => document.getElementById('helix')?.scrollIntoView({ behavior: 'smooth' })}
-            className="hover:text-white"
+            className="rounded-full border border-white/20 bg-black/35 px-4 py-1.5 font-mono-code text-[10px] tracking-[0.18em] text-slate-200 backdrop-blur-xl transition hover:border-cyan-300 hover:text-white"
           >
-            Work
+            WORK
           </button>
           <button
             type="button"
             onClick={() =>
               document.getElementById('installations')?.scrollIntoView({ behavior: 'smooth' })
             }
-            className="hover:text-white"
+            className="rounded-full border border-white/20 bg-black/35 px-4 py-1.5 font-mono-code text-[10px] tracking-[0.18em] text-slate-200 backdrop-blur-xl transition hover:border-cyan-300 hover:text-white"
           >
-            Installations
+            ARCHIVE
           </button>
           <button
             type="button"
             onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
-            className="hover:text-white"
+            className="rounded-full border border-white/20 bg-black/35 px-4 py-1.5 font-mono-code text-[10px] tracking-[0.18em] text-slate-200 backdrop-blur-xl transition hover:border-cyan-300 hover:text-white"
           >
-            Contact
+            CONTACT
           </button>
         </nav>
-        <button
-          type="button"
-          onClick={() => setAskOpen(true)}
-          className="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-4 py-1.5 font-mono-code text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-300 hover:text-black"
-        >
-          Ask Anything
-        </button>
       </header>
 
-      {/* SECTION 1: Sticky Scroll-Driven 3D Action Spiral */}
+      {/* SECTION 1: Sticky Scroll-Driven Crystal Flora Action Spiral */}
       <section
         id="helix"
         ref={trackRef}
         className="relative h-[300vh] w-full"
         style={{
           background:
-            'radial-gradient(circle at 50% 45%, #13222f 0%, #0a1118 52%, #06090e 100%)',
+            'radial-gradient(circle at 50% 44%, #152b3b 0%, #0d1926 42%, #070d16 78%, #04070c 100%)',
         }}
       >
         <div className="sticky top-0 h-screen w-full overflow-hidden">
           <div ref={canvasRef} className="h-full w-full" />
 
-          {/* Left Interactive Studio Filter Menu (matching video) */}
-          <div className="pointer-events-auto absolute left-6 bottom-12 z-20 max-w-xs sm:left-12">
-            <p className="font-mono-code text-[10px] uppercase tracking-[0.22em] text-cyan-200/70">
+          {/* Circular HUD Cursor Reticle inside Stage */}
+          <div
+            ref={reticleRef}
+            className="pointer-events-none fixed left-0 top-0 z-30 hidden h-9 w-9 items-center justify-center rounded-full border border-white/70 opacity-0 mix-blend-screen transition-opacity duration-150 md:flex"
+          >
+            <div className="h-1 w-1 rounded-full bg-cyan-300" />
+          </div>
+
+          {/* Left Interactive Category Filter + Ask Pill raised cleanly above WM bar */}
+          <div className="pointer-events-auto absolute left-6 bottom-24 z-20 max-w-xs sm:left-12">
+            <p className="font-mono-code text-[10px] uppercase tracking-[0.22em] text-cyan-200/80">
               WHAT ARE YOU LOOKING FOR?
             </p>
             <div className="mt-3 flex flex-col items-start gap-1.5">
@@ -492,25 +670,29 @@ export default function ActionSpiral() {
                   key={cat}
                   type="button"
                   onClick={() => setActiveCat(cat)}
-                  className={`font-mono-code text-xs tracking-wider transition ${
+                  className={`font-mono-code text-[11px] tracking-[0.16em] transition ${
                     activeCat === cat
-                      ? 'font-bold text-cyan-300 underline underline-offset-4'
+                      ? 'font-bold text-white underline decoration-cyan-300 underline-offset-4'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {activeCat === cat ? `→ ${cat}` : cat}
+                  {activeCat === cat ? `→  ${cat}` : `   ${cat}`}
                 </button>
               ))}
             </div>
-            <p className="mt-4 text-[11px] text-slate-400">
-              Scroll to rotate helix · Click any frosted glass panel
-            </p>
+            <button
+              type="button"
+              onClick={() => setAskOpen(true)}
+              className="mt-5 rounded-full border border-white/25 bg-black/40 px-4 py-1.5 font-mono-code text-[10px] tracking-[0.2em] text-slate-200 backdrop-blur-md transition hover:border-cyan-300 hover:text-white"
+            >
+              ASK ME ANYTHING
+            </button>
           </div>
         </div>
       </section>
 
-      {/* SECTION 2: Featured Installations & Capabilities */}
-      <section id="installations" className="border-t border-white/10 bg-[#080c12] py-24 px-6 sm:px-12">
+      {/* SECTION 2: Featured Spatial Installations */}
+      <section id="installations" className="border-t border-white/10 bg-[#070b11] py-24 px-6 sm:px-12">
         <div className="mx-auto max-w-6xl">
           <p className="font-mono-code text-xs uppercase tracking-[0.24em] text-cyan-300">
             SPATIAL INSTALLATIONS &amp; EXPERIENCES
@@ -524,20 +706,22 @@ export default function ActionSpiral() {
               <div
                 key={proj.id}
                 onClick={() => setSelected(proj)}
-                className="group cursor-pointer overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition hover:border-cyan-300/40"
+                className="group cursor-pointer overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition hover:border-cyan-300/45"
               >
                 <div className="aspect-[4/3] overflow-hidden">
                   <img
                     src={proj.img}
-                    alt={proj.title}
+                    alt={`${proj.titleLine1} ${proj.titleLine2}`}
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   />
                 </div>
                 <div className="p-6">
                   <span className="font-mono-code text-[10px]" style={{ color: proj.accent }}>
-                    {proj.category}
+                    {proj.category} · {proj.year}
                   </span>
-                  <h3 className="mt-1.5 text-lg font-semibold">{proj.title}</h3>
+                  <h3 className="mt-1.5 text-lg font-semibold">
+                    {proj.titleLine1} {proj.titleLine2}
+                  </h3>
                   <p className="mt-2 text-xs leading-relaxed text-slate-400">{proj.desc}</p>
                 </div>
               </div>
@@ -547,7 +731,7 @@ export default function ActionSpiral() {
       </section>
 
       {/* SECTION 3: Contact Footer */}
-      <section id="contact" className="border-t border-white/10 bg-[#06090e] py-20 px-6 sm:px-12">
+      <section id="contact" className="border-t border-white/10 bg-[#05080d] py-20 px-6 sm:px-12">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
             <p className="font-mono-code text-xs text-cyan-300">COMMISSIONS &amp; EXPERIMENTS</p>
@@ -556,23 +740,29 @@ export default function ActionSpiral() {
             </div>
           </div>
           <p className="text-xs text-slate-500">
-            London · Los Angeles · Template #11 in WebMagazine
+            Venice · Tokyo · Template #11 in WebMagazine
           </p>
         </div>
       </section>
 
       {/* Project Modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
           <div className="w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-[#0c121b] text-white shadow-2xl">
-            <img src={selected.img} alt={selected.title} className="aspect-video w-full object-cover" />
+            <img
+              src={selected.img}
+              alt={`${selected.titleLine1} ${selected.titleLine2}`}
+              className="aspect-video w-full object-cover"
+            />
             <div className="p-7">
               <div className="flex items-start justify-between">
                 <div>
                   <span className="font-mono-code text-[11px]" style={{ color: selected.accent }}>
                     {selected.category} · {selected.client}
                   </span>
-                  <h3 className="mt-1 text-2xl font-bold">{selected.title}</h3>
+                  <h3 className="mt-1 text-2xl font-bold">
+                    {selected.titleLine1} {selected.titleLine2}
+                  </h3>
                 </div>
                 <button
                   type="button"
@@ -601,7 +791,7 @@ export default function ActionSpiral() {
 
       {/* Ask Anything Modal */}
       {askOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
           <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#0c121b] p-7 text-white">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold">Ask Verdant Lab</h3>
