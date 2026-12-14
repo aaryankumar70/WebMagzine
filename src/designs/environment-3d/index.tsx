@@ -254,7 +254,7 @@ export default function Environment3D() {
     camera.position.set(2.5, 1.65, 2.95);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.35;
@@ -409,8 +409,19 @@ export default function Environment3D() {
     const projVec = new THREE.Vector3();
     const lookVec = new THREE.Vector3();
 
+    let inView = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
 
       const tgt = camTargetRef.current;
@@ -452,13 +463,13 @@ export default function Environment3D() {
       });
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('click', onClick);
       window.removeEventListener('resize', onResize);

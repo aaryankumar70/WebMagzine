@@ -176,16 +176,17 @@ export default function CylinderCarouselDemo() {
       <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-[#f7f7f5]/80 px-6 py-3.5 backdrop-blur-xl sm:px-12">
         <span className="text-sm font-bold tracking-tight">OKTAVE®</span>
         <nav className="hidden items-center gap-8 text-xs font-medium text-neutral-600 md:flex">
-          <a href="#showcase" className="hover:text-black">Showcase</a>
-          <a href="#ethos" className="hover:text-black">Practice</a>
-          <a href="#ledger" className="hover:text-black">Experiments</a>
+          <button type="button" onClick={() => document.getElementById('showcase')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Showcase</button>
+          <button type="button" onClick={() => document.getElementById('ethos')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Practice</button>
+          <button type="button" onClick={() => document.getElementById('ledger')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Experiments</button>
         </nav>
-        <a
-          href="#ledger"
+        <button
+          type="button"
+          onClick={() => document.getElementById('ledger')?.scrollIntoView({ behavior: 'smooth' })}
           className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
           Book Call
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: Cylinder Carousel Studio Hero */}

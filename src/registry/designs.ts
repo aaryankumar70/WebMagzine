@@ -85,7 +85,7 @@ export const DESIGNS: DesignEntry[] = [
     id: 'particle-disintegration',
     issueNumber: '04',
     title: 'Aether-01 Cryo Audio',
-    subtitle: 'Complete luxury hardware product site with 150k-particle bloom sculpture & configurator',
+    subtitle: 'Complete luxury hardware product site with 48k-particle GPU frost sculpture & configurator',
     category: 'Shaders & WebGL',
     issue: 'Vol. 01 — Complete Flagships',
     inspiration: 'Igloo',
@@ -94,9 +94,9 @@ export const DESIGNS: DesignEntry[] = [
     cardInk: '#ffffff',
     surfaceBg: 'dark',
     previewMotif: 'particle-bear',
-    tags: ['Three.js', '150k Particles', 'Hardware Product'],
+    tags: ['Three.js', 'GPU Particles', 'Hardware Product'],
     dependencies: ['three', 'lenis', 'lucide-react'],
-    interactionHint: 'Scatter the 150,000-particle sculpture · Scroll to configure Aether-01',
+    interactionHint: 'Scatter the 48,000-particle frost sculpture · Scroll to configure Aether-01',
     loadComponent: () => import('../designs/particle-disintegration'),
     loadSources: async () => [
       {

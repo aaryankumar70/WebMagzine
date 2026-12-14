@@ -358,10 +358,10 @@ export default function DynamicHand() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -383,16 +383,16 @@ export default function DynamicHand() {
 
     const disposables: THREE.BufferGeometry[] = [];
 
-    // Primary Sculpted Hand (Emerald in Act I Lagoon, Warm Lit Silhouette in Act II Theater)
+    // Primary Sculpted Hand (Emerald Jade in Act I Lagoon, Warm Stone in Act II Theater)
     const handMat = new THREE.MeshPhysicalMaterial({
       color: 0x22c55e,
-      roughness: 0.24,
-      metalness: 0.08,
-      clearcoat: 0.45,
-      clearcoatRoughness: 0.18,
-      sheen: 0.6,
+      roughness: 0.34,
+      metalness: 0.05,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.28,
+      sheen: 0.45,
       sheenColor: new THREE.Color(0x86efac),
-      envMapIntensity: 1.4,
+      envMapIntensity: 1.2,
     });
     const primaryHand = buildSculptedHand(handMat, disposables);
     scene.add(primaryHand.root);
@@ -436,9 +436,10 @@ export default function DynamicHand() {
     rightCol.rotation.y = -0.35;
     lagoonGroup.add(leftCol, rightCol);
 
-    const waterGeo = new THREE.PlaneGeometry(28, 16, 56, 28);
+    const waterGeo = new THREE.PlaneGeometry(28, 16, 48, 24);
     waterGeo.rotateX(-Math.PI / 2);
     disposables.push(waterGeo);
+    const waterTime = { value: 0 };
     const waterMat = new THREE.MeshPhysicalMaterial({
       color: 0x0f5143,
       roughness: 0.09,
@@ -450,9 +451,46 @@ export default function DynamicHand() {
       transparent: true,
       opacity: 0.92,
     });
+    waterMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWaterTime = waterTime;
+      shader.vertexShader = `uniform float uWaterTime;\n${shader.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        transformed.y += sin(transformed.x * 0.9 + uWaterTime * 1.4) * 0.035 + cos(transformed.z * 1.2 + uWaterTime) * 0.025;`,
+      );
+    };
     const waterMesh = new THREE.Mesh(waterGeo, waterMat);
     waterMesh.position.y = -1.65;
     lagoonGroup.add(waterMesh);
+
+    // Subtle Dawn Sunbeam Rays behind Classical Ruins
+    const rayTexCanvas = document.createElement('canvas');
+    rayTexCanvas.width = 128;
+    rayTexCanvas.height = 256;
+    const rCtx = rayTexCanvas.getContext('2d')!;
+    const rGrad = rCtx.createLinearGradient(0, 0, 0, 256);
+    rGrad.addColorStop(0, 'rgba(254, 243, 199, 0.45)');
+    rGrad.addColorStop(0.6, 'rgba(167, 243, 208, 0.16)');
+    rGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    rCtx.fillStyle = rGrad;
+    rCtx.fillRect(0, 0, 128, 256);
+    const rayTex = new THREE.CanvasTexture(rayTexCanvas);
+    const rayGeo = new THREE.PlaneGeometry(3.8, 9);
+    disposables.push(rayGeo);
+    const rayMat = new THREE.MeshBasicMaterial({
+      map: rayTex,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const rayLeft = new THREE.Mesh(rayGeo, rayMat);
+    rayLeft.position.set(-0.9, 1.4, -2.8);
+    rayLeft.rotation.z = -0.22;
+    const rayRight = new THREE.Mesh(rayGeo, rayMat);
+    rayRight.position.set(1.1, 1.5, -2.9);
+    rayRight.rotation.z = 0.2;
+    lagoonGroup.add(rayLeft, rayRight);
 
     // Floating Teardrop Sakura Petals in Lagoon Air
     const sakuraShape = new THREE.Shape();
@@ -481,7 +519,7 @@ export default function DynamicHand() {
     const theaterGroup = new THREE.Group();
     scene.add(theaterGroup);
 
-    const curtainGeo = new THREE.PlaneGeometry(36, 26, 96, 20);
+    const curtainGeo = new THREE.PlaneGeometry(36, 26, 56, 10);
     const curPos = curtainGeo.attributes.position;
     for (let i = 0; i < curPos.count; i++) {
       const x = curPos.getX(i);
@@ -572,9 +610,24 @@ export default function DynamicHand() {
 
     const emeraldHandCol = new THREE.Color(0x22c55e);
     const theaterHandCol = new THREE.Color(0xd99b84);
+    const emeraldSheenCol = new THREE.Color(0x86efac);
+    const theaterSheenCol = new THREE.Color(0xfca5a5);
+    const emeraldRimCol = new THREE.Color(0x34d399);
+    const theaterRimCol = new THREE.Color(0xf87171);
+
+    let inView = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
 
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
       gripPulse *= 0.92;
 
@@ -584,11 +637,8 @@ export default function DynamicHand() {
       theaterGroup.visible = isTheater;
 
       handMat.color.lerp(isTheater ? theaterHandCol : emeraldHandCol, 0.08);
-      handMat.sheenColor.lerp(
-        new THREE.Color(isTheater ? 0xfca5a5 : 0x86efac),
-        0.08,
-      );
-      rimLight.color.lerp(new THREE.Color(isTheater ? 0xf87171 : 0x34d399), 0.08);
+      handMat.sheenColor.lerp(isTheater ? theaterSheenCol : emeraldSheenCol, 0.08);
+      rimLight.color.lerp(isTheater ? theaterRimCol : emeraldRimCol, 0.08);
       warmDawnLight.intensity = isTheater ? 2 : 16;
 
       if (!isTheater) {
@@ -601,14 +651,8 @@ export default function DynamicHand() {
         );
         primaryHand.root.scale.setScalar(1.0);
 
-        // Animate mirror lagoon gentle water waves
-        const wAttr = waterGeo.attributes.position;
-        for (let i = 0; i < wAttr.count; i++) {
-          const wx = wAttr.getX(i);
-          const wz = wAttr.getZ(i);
-          wAttr.setY(i, Math.sin(wx * 0.9 + t * 1.4) * 0.035 + Math.cos(wz * 1.2 + t) * 0.025);
-        }
-        wAttr.needsUpdate = true;
+        // GPU shader wave uniform (zero CPU vertex mutation or upload!)
+        waterTime.value = t;
 
         petals.forEach((p, idx) => {
           p.mesh.position.y -= 0.008 * p.speed;
@@ -655,13 +699,13 @@ export default function DynamicHand() {
       primaryHand.thumbDist.rotation.x = 0.25 + gripPulse * 0.35;
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       resizeObs.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerdown', onPointerDown);
@@ -669,6 +713,8 @@ export default function DynamicHand() {
       disposables.forEach((g) => g.dispose());
       shardTexList.forEach((tx) => tx.dispose());
       lagoonEnvTex.dispose();
+      rayTex.dispose();
+      rayMat.dispose();
       shardMeshes.forEach((s) => s.mat.dispose());
       handMat.dispose();
       skinMat.dispose();

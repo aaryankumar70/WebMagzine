@@ -275,7 +275,7 @@ export default function ActionSpiral() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
@@ -304,17 +304,14 @@ export default function ActionSpiral() {
 
     const glassSpineMat = new THREE.MeshPhysicalMaterial({
       color: 0xd8f3ff,
-      roughness: 0.05,
-      metalness: 0.08,
-      transmission: 0.88,
-      thickness: 1.8,
-      ior: 1.52,
+      roughness: 0.06,
+      metalness: 0.24,
       iridescence: 1.0,
       iridescenceIOR: 1.75,
       clearcoat: 1.0,
       transparent: true,
-      opacity: 0.92,
-      envMapIntensity: 2.2,
+      opacity: 0.68,
+      envMapIntensity: 2.3,
     });
 
     // Twin intertwined organic helical glass veins + sculpted central core
@@ -330,73 +327,83 @@ export default function ActionSpiral() {
       helixPtsB.push(new THREE.Vector3(Math.cos(a + Math.PI) * rad, y, Math.sin(a + Math.PI) * rad));
       helixPtsCore.push(new THREE.Vector3(Math.sin(a * 0.5) * 0.08, y, Math.cos(a * 0.5) * 0.08));
     }
-    const strandGeoA = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsA), 96, 0.14, 14, false);
-    const strandGeoB = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsB), 96, 0.11, 14, false);
-    const coreGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsCore), 96, 0.24, 18, false);
+    const strandGeoA = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsA), 72, 0.14, 12, false);
+    const strandGeoB = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsB), 72, 0.11, 12, false);
+    const coreGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPtsCore), 72, 0.24, 14, false);
     spineGroup.add(
       new THREE.Mesh(coreGeo, glassSpineMat),
       new THREE.Mesh(strandGeoA, glassSpineMat),
       new THREE.Mesh(strandGeoB, glassSpineMat),
     );
 
-    // Dense Open-Blooming Crystalline Lotus Petals wrapping the spine
+    // Dense Open-Blooming Crystalline Lotus Petals merged into 2 InstancedMesh draw calls
     const petalGeo = createCuppedPetalGeometry();
     const crystalFlowerMat = new THREE.MeshPhysicalMaterial({
       color: 0xe9d5ff,
       emissive: 0x3b0764,
-      emissiveIntensity: 0.26,
-      roughness: 0.08,
-      metalness: 0.14,
-      transmission: 0.78,
-      thickness: 0.4,
+      emissiveIntensity: 0.34,
+      roughness: 0.09,
+      metalness: 0.22,
       iridescence: 1.0,
       iridescenceIOR: 1.95,
       clearcoat: 1.0,
       transparent: true,
-      opacity: 0.84,
+      opacity: 0.78,
       side: THREE.DoubleSide,
       envMapIntensity: 2.2,
     });
     const turquoiseBloomMat = new THREE.MeshPhysicalMaterial({
       color: 0xa5f3fc,
       emissive: 0x083344,
-      emissiveIntensity: 0.24,
+      emissiveIntensity: 0.3,
       roughness: 0.1,
-      metalness: 0.12,
-      transmission: 0.78,
-      thickness: 0.4,
+      metalness: 0.2,
       iridescence: 1.0,
       clearcoat: 1.0,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.76,
       side: THREE.DoubleSide,
       envMapIntensity: 2.2,
     });
 
-    const flowerClusters: THREE.Group[] = [];
     const CLUSTER_COUNT = 26;
+    const PETALS_PER_BLOOM = 7;
+    const halfClusters = CLUSTER_COUNT / 2;
+    const perInstCount = halfClusters * PETALS_PER_BLOOM;
+    const lavenderInst = new THREE.InstancedMesh(petalGeo, crystalFlowerMat, perInstCount);
+    const cyanInst = new THREE.InstancedMesh(petalGeo, turquoiseBloomMat, perInstCount);
+    const pDummy = new THREE.Object3D();
+    const cDummy = new THREE.Object3D();
+    let lavIdx = 0;
+    let cyaIdx = 0;
+
     for (let c = 0; c < CLUSTER_COUNT; c++) {
-      const cluster = new THREE.Group();
       const tNorm = c / (CLUSTER_COUNT - 1);
       const y = (tNorm - 0.5) * 11.4;
       const angle = c * 1.92;
       const offsetR = 0.24 + (c % 3) * 0.1;
-      cluster.position.set(Math.cos(angle) * offsetR, y, Math.sin(angle) * offsetR);
-      cluster.rotation.set((c % 2 === 0 ? 1 : -1) * 0.48, -angle + Math.PI * 0.5, 0.3);
 
-      const petalsPerBloom = 7;
-      const mat = c % 2 === 0 ? crystalFlowerMat : turquoiseBloomMat;
-      for (let p = 0; p < petalsPerBloom; p++) {
-        const petal = new THREE.Mesh(petalGeo, mat);
-        petal.rotation.y = (p / petalsPerBloom) * Math.PI * 2;
-        petal.rotation.x = 0.98 + (p % 2) * 0.24;
-        const sc = 0.75 + (c % 4) * 0.16;
-        petal.scale.setScalar(sc);
-        cluster.add(petal);
+      cDummy.position.set(Math.cos(angle) * offsetR, y, Math.sin(angle) * offsetR);
+      cDummy.rotation.set((c % 2 === 0 ? 1 : -1) * 0.48, -angle + Math.PI * 0.5, 0.3);
+      cDummy.updateMatrix();
+
+      const targetMesh = c % 2 === 0 ? lavenderInst : cyanInst;
+      for (let p = 0; p < PETALS_PER_BLOOM; p++) {
+        pDummy.position.set(0, 0, 0);
+        pDummy.rotation.set(0.98 + (p % 2) * 0.24, (p / PETALS_PER_BLOOM) * Math.PI * 2, 0);
+        pDummy.scale.setScalar(0.75 + (c % 4) * 0.16);
+        pDummy.updateMatrix();
+        pDummy.matrix.premultiply(cDummy.matrix);
+        if (c % 2 === 0) {
+          targetMesh.setMatrixAt(lavIdx++, pDummy.matrix);
+        } else {
+          targetMesh.setMatrixAt(cyaIdx++, pDummy.matrix);
+        }
       }
-      spineGroup.add(cluster);
-      flowerClusters.push(cluster);
     }
+    lavenderInst.instanceMatrix.needsUpdate = true;
+    cyanInst.instanceMatrix.needsUpdate = true;
+    spineGroup.add(lavenderInst, cyanInst);
 
     // Floating Atmospheric Bokeh & Crystal Dust Particles
     const glowTex = createGlowSpriteTexture();
@@ -524,8 +531,27 @@ export default function ActionSpiral() {
     dom.addEventListener('click', onPointerClick);
     window.addEventListener('resize', onResize);
 
+    const scaleVec = new THREE.Vector3();
+    let pointerDirty = false;
+    let inView = true;
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
+    const onPointerMoveFlag = () => {
+      pointerDirty = true;
+    };
+    dom.addEventListener('pointermove', onPointerMoveFlag);
+
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
       currentSpiral += (targetSpiral - currentSpiral) * 0.085;
 
@@ -536,11 +562,6 @@ export default function ActionSpiral() {
 
       spineGroup.rotation.y = currentSpiral * 0.72 + t * 0.14;
       dustPoints.rotation.y = -t * 0.05;
-
-      for (let c = 0; c < flowerClusters.length; c++) {
-        const pulse = 1 + Math.sin(t * 1.8 + c * 0.4) * 0.06;
-        flowerClusters[c].scale.setScalar(pulse);
-      }
 
       const catFilter = activeCatRef.current;
 
@@ -558,27 +579,26 @@ export default function ActionSpiral() {
         const targetOp = matches ? (hoveredIdx === i ? 1.0 : 0.93) : 0.14;
         cardMaterials[i].opacity += (targetOp - cardMaterials[i].opacity) * 0.12;
         const sc = hoveredIdx === i ? 1.06 : 1.0;
-        group.scale.lerp(new THREE.Vector3(sc, sc, sc), 0.14);
+        scaleVec.set(sc, sc, sc);
+        group.scale.lerp(scaleVec, 0.14);
       }
 
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(raycastTargets, false);
-      if (hits.length > 0) {
-        hoveredIdx = hits[0].object.userData.projectIndex as number;
-        dom.style.cursor = 'none';
-      } else {
-        hoveredIdx = -1;
-        dom.style.cursor = 'none';
+      if (pointerDirty) {
+        pointerDirty = false;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(raycastTargets, false);
+        hoveredIdx = hits.length > 0 ? (hits[0].object.userData.projectIndex as number) : -1;
       }
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
+      dom.removeEventListener('pointermove', onPointerMoveFlag);
       window.removeEventListener('scroll', onScroll);
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('click', onPointerClick);
@@ -587,6 +607,8 @@ export default function ActionSpiral() {
       strandGeoB.dispose();
       coreGeo.dispose();
       petalGeo.dispose();
+      lavenderInst.dispose();
+      cyanInst.dispose();
       dustGeo.dispose();
       cardGeo.dispose();
       glowTex.dispose();

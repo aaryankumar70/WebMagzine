@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
 import { ArrowUpRight, Play } from 'lucide-react';
 import { useLenis } from '../../hooks/useLenis';
 
@@ -23,34 +22,76 @@ const OUTCOMES = [
 export default function ClipPathReveal() {
   useLenis(true);
   const trackRef = useRef<HTMLDivElement>(null);
-  const [progress, setProgress] = useState(0);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const animValRef = useRef({ val: 0 });
+  const lightStageRef = useRef<HTMLDivElement>(null);
+  const leftSplitRef = useRef<HTMLDivElement>(null);
+  const rightSplitRef = useRef<HTMLDivElement>(null);
+  const maskWrapRef = useRef<HTMLDivElement>(null);
+  const chromeImgRef = useRef<HTMLDivElement>(null);
+  const revealOverlayRef = useRef<HTMLDivElement>(null);
+  const [isDarkNav, setIsDarkNav] = useState(false);
 
   useEffect(() => {
+    let darkNow = false;
+    let pointerX = 0;
+    let pointerY = 0;
+    let eased = 0;
+
+    const applyTransforms = () => {
+      const insetTop = (1 - eased) * 18;
+      const insetSide = (1 - eased) * 41.5;
+      const radius = (1 - eased) * 16;
+      const splitOffset = eased * 180;
+      const lightOp = Math.max(0, 1 - eased * 1.35);
+      const revealOp = Math.max(0, (eased - 0.35) / 0.65);
+
+      if (maskWrapRef.current) {
+        maskWrapRef.current.style.clipPath = `inset(${insetTop}% ${insetSide}% ${insetTop}% ${insetSide}% round ${radius}px)`;
+      }
+      if (lightStageRef.current) {
+        lightStageRef.current.style.opacity = String(lightOp);
+      }
+      if (leftSplitRef.current) {
+        leftSplitRef.current.style.transform = `translateX(${-splitOffset}px)`;
+      }
+      if (rightSplitRef.current) {
+        rightSplitRef.current.style.transform = `translateX(${splitOffset}px)`;
+      }
+      if (chromeImgRef.current) {
+        chromeImgRef.current.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) scale(${1.3 - eased * 0.26})`;
+      }
+      if (revealOverlayRef.current) {
+        revealOverlayRef.current.style.opacity = String(revealOp);
+      }
+    };
+
     const onScroll = () => {
       const el = trackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const maxPx = Math.max(el.offsetHeight - window.innerHeight, 1);
       const p = Math.min(Math.max(-rect.top / maxPx, 0), 1);
-      gsap.killTweensOf(animValRef.current);
-      animValRef.current.val = p;
-      setProgress(p);
+      eased = p * p * (3 - 2 * p);
+      applyTransforms();
+      const nextDark = eased > 0.55;
+      if (nextDark !== darkNow) {
+        darkNow = nextDark;
+        setIsDarkNav(nextDark);
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      setTilt({ x: nx * 14, y: ny * 10 });
+      pointerX = (e.clientX / window.innerWidth - 0.5) * 24;
+      pointerY = (e.clientY / window.innerHeight - 0.5) * 18;
+      if (chromeImgRef.current) {
+        chromeImgRef.current.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) scale(${1.3 - eased * 0.26})`;
+      }
     };
 
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     return () => {
-      gsap.killTweensOf(animValRef.current);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onPointerMove);
     };
@@ -62,16 +103,6 @@ export default function ClipPathReveal() {
     const targetY = el.offsetTop + el.offsetHeight - window.innerHeight;
     window.scrollTo({ top: targetY, behavior: 'smooth' });
   };
-
-  const eased = progress * progress * (3 - 2 * progress);
-  const insetTop = (1 - eased) * 18;
-  const insetSide = (1 - eased) * 41.5;
-  const radius = (1 - eased) * 16;
-  const clipPath = `inset(${insetTop}% ${insetSide}% ${insetTop}% ${insetSide}% round ${radius}px)`;
-
-  const splitOffset = eased * 180;
-  const lightOpacity = Math.max(0, 1 - eased * 1.35);
-  const isDarkNav = eased > 0.55;
 
   return (
     <div className="min-h-screen w-full bg-[#080910] text-white">
@@ -85,18 +116,19 @@ export default function ClipPathReveal() {
       >
         <span className="text-sm font-bold tracking-tight">ATELIER VERA</span>
         <nav className="hidden items-center gap-8 text-xs font-medium opacity-75 md:flex">
-          <a href="#aperture" className="hover:opacity-100">Approach</a>
-          <a href="#outcomes" className="hover:opacity-100">Outcomes</a>
-          <a href="#ventures" className="hover:opacity-100">Ventures</a>
+          <button type="button" onClick={() => document.getElementById('aperture')?.scrollIntoView({ behavior: 'smooth' })} className="hover:opacity-100">Approach</button>
+          <button type="button" onClick={() => document.getElementById('outcomes')?.scrollIntoView({ behavior: 'smooth' })} className="hover:opacity-100">Outcomes</button>
+          <button type="button" onClick={() => document.getElementById('ventures')?.scrollIntoView({ behavior: 'smooth' })} className="hover:opacity-100">Ventures</button>
         </nav>
-        <a
-          href="#ventures"
+        <button
+          type="button"
+          onClick={() => document.getElementById('ventures')?.scrollIntoView({ behavior: 'smooth' })}
           className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
             isDarkNav ? 'bg-white text-black' : 'bg-[#111111] text-white'
           }`}
         >
           Partner With Us
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: Sticky Scroll-Driven Clip-Path Aperture Hero */}
@@ -104,8 +136,8 @@ export default function ClipPathReveal() {
         <div className="sticky top-0 h-screen w-full overflow-hidden">
           {/* Swiss Editorial Light Stage */}
           <div
+            ref={lightStageRef}
             className="pointer-events-none absolute inset-0 flex flex-col justify-between px-8 py-24 sm:px-14"
-            style={{ opacity: lightOpacity }}
           >
             <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-[0.24em] text-neutral-400">
               <span>EST. 2006</span>
@@ -114,12 +146,12 @@ export default function ClipPathReveal() {
             </div>
 
             <div className="relative mx-auto flex w-full max-w-6xl items-center justify-between text-4xl font-semibold tracking-tight sm:text-7xl">
-              <div style={{ transform: `translateX(${-splitOffset}px)` }}>
+              <div ref={leftSplitRef} className="will-change-transform">
                 <span>We</span>
               </div>
               <div
-                className="flex flex-col items-end gap-1 text-right"
-                style={{ transform: `translateX(${splitOffset}px)` }}
+                ref={rightSplitRef}
+                className="flex flex-col items-end gap-1 text-right will-change-transform"
               >
                 <span>Make</span>
                 <span className="font-serif-editorial italic font-normal">Interfaces</span>
@@ -140,12 +172,15 @@ export default function ClipPathReveal() {
           </div>
 
           {/* Expanding Dark Chrome Viewport */}
-          <div className="absolute inset-0 bg-[#080910] text-white" style={{ clipPath }}>
+          <div
+            ref={maskWrapRef}
+            className="absolute inset-0 bg-[#080910] text-white will-change-[clip-path]"
+            style={{ clipPath: 'inset(18% 41.5% 18% 41.5% round 16px)' }}
+          >
             <div
-              className="absolute inset-0 flex items-center justify-center transition-transform duration-150 ease-out"
-              style={{
-                transform: `translate3d(${tilt.x}px, ${tilt.y}px, 0) scale(${1.3 - eased * 0.26})`,
-              }}
+              ref={chromeImgRef}
+              className="absolute inset-0 flex items-center justify-center transition-transform duration-150 ease-out will-change-transform"
+              style={{ transform: 'scale(1.3)' }}
             >
               <img
                 src="/assets/metalab-chrome.jpg"
@@ -163,8 +198,9 @@ export default function ClipPathReveal() {
             />
 
             <div
+              ref={revealOverlayRef}
               className="relative z-10 flex h-full w-full flex-col justify-between px-6 py-24 sm:px-14"
-              style={{ opacity: Math.max(0, (eased - 0.35) / 0.65) }}
+              style={{ opacity: 0 }}
             >
               <div className="flex max-w-xs flex-col gap-2">
                 <span className="mb-1 font-mono-code text-[10px] uppercase tracking-[0.24em] text-indigo-300/80">

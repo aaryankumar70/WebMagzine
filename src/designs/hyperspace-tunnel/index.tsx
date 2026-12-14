@@ -133,7 +133,7 @@ export default function HyperspaceTunnel() {
     camera.position.set(0, 0, 2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -155,9 +155,9 @@ export default function HyperspaceTunnel() {
     orb.position.set(0, 0, -29);
     scene.add(orb);
 
-    const RINGS = 11;
-    const PER_RING = 10;
-    const RING_SPACING = 3.2;
+    const RINGS = 9;
+    const PER_RING = 8;
+    const RING_SPACING = 3.5;
     const TUNNEL_LEN = RINGS * RING_SPACING;
     const RADIUS = 3.25;
 
@@ -165,7 +165,7 @@ export default function HyperspaceTunnel() {
     const textures = Array.from({ length: TILE_COUNT }, (_, i) =>
       createEditorialTileTexture(EDITORIAL_SPREADS[i % EDITORIAL_SPREADS.length], i),
     );
-    const tileGeo = new THREE.PlaneGeometry(1.55, 2.35);
+    const tileGeo = new THREE.PlaneGeometry(1.78, 2.5);
 
     const tiles: Array<{ mesh: THREE.Mesh; baseZ: number }> = [];
     const materials: THREE.MeshBasicMaterial[] = [];
@@ -244,8 +244,19 @@ export default function HyperspaceTunnel() {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
 
+    let inView = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
 
       if (warpRef.current) {
@@ -256,8 +267,11 @@ export default function HyperspaceTunnel() {
 
       zTravel += scrollVelocity;
       const absVel = Math.min(Math.abs(scrollVelocity), 0.95);
-      camera.fov += (60 + absVel * 54 - camera.fov) * 0.14;
-      camera.updateProjectionMatrix();
+      const nextFov = camera.fov + (60 + absVel * 54 - camera.fov) * 0.14;
+      if (Math.abs(nextFov - camera.fov) > 0.05) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
       camera.position.x = Math.sin(t * 0.8) * 0.1;
       camera.position.y = Math.cos(t * 0.65) * 0.1;
 
@@ -272,12 +286,12 @@ export default function HyperspaceTunnel() {
       }
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       tileGeo.dispose();
@@ -302,16 +316,17 @@ export default function HyperspaceTunnel() {
           Solaris Archive
         </span>
         <nav className="hidden items-center gap-8 text-xs font-medium text-neutral-600 md:flex">
-          <a href="#portal" className="hover:text-black">Tunnel Portal</a>
-          <a href="#exhibitions" className="hover:text-black">Exhibitions</a>
-          <a href="#monograph" className="hover:text-black">Print Issue</a>
+          <button type="button" onClick={() => document.getElementById('portal')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Tunnel Portal</button>
+          <button type="button" onClick={() => document.getElementById('exhibitions')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Exhibitions</button>
+          <button type="button" onClick={() => document.getElementById('monograph')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Print Issue</button>
         </nav>
-        <a
-          href="#exhibitions"
+        <button
+          type="button"
+          onClick={() => document.getElementById('exhibitions')?.scrollIntoView({ behavior: 'smooth' })}
           className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
           Issue 04
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: Sticky Scroll-Driven Hyperspace Tunnel Portal */}
@@ -341,13 +356,14 @@ export default function HyperspaceTunnel() {
               >
                 {warpMode ? 'Warp Cruise: On' : 'Engage Warp'}
               </button>
-              <a
-                href="#exhibitions"
+              <button
+                type="button"
+                onClick={() => document.getElementById('exhibitions')?.scrollIntoView({ behavior: 'smooth' })}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 bg-white/90 text-black backdrop-blur-md transition hover:bg-black hover:text-white"
                 aria-label="Jump to exhibitions"
               >
                 <ArrowDown className="h-4 w-4" />
-              </a>
+              </button>
             </div>
           </div>
         </div>

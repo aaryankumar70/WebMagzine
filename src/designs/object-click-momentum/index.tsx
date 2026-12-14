@@ -112,7 +112,7 @@ export default function ObjectClickMomentum() {
     camera.lookAt(0, 0.15, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -188,13 +188,14 @@ export default function ObjectClickMomentum() {
       }
     };
 
+    const allMeshes = items.flatMap((item) => item.group.children);
+
     const onPointerMove = (e: PointerEvent) => updatePointer(e.clientX, e.clientY);
 
     const onPointerDown = (e: PointerEvent) => {
       updatePointer(e.clientX, e.clientY);
       raycaster.setFromCamera(pointerNDC, camera);
-      const meshes = items.flatMap((item) => item.group.children);
-      const hits = raycaster.intersectObjects(meshes, false);
+      const hits = raycaster.intersectObjects(allMeshes, false);
       if (hits.length > 0) {
         const hitItem = items.find((it) => it.group === hits[0].object.parent);
         if (hitItem) {
@@ -228,25 +229,34 @@ export default function ObjectClickMomentum() {
     window.addEventListener('resize', onResize);
 
     const deltaVec = new THREE.Vector3();
+    const relVelVec = new THREE.Vector3();
     const pointerVel = new THREE.Vector3();
     const centerAttractor = new THREE.Vector3(0, -0.1, 0);
     let lastBurst = 0;
     let rafId = 0;
+    let inView = true;
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
 
     const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
+
       pointerVel.copy(pointerWorld).sub(prevPointerWorld);
       prevPointerWorld.copy(pointerWorld);
 
       if (burstTriggerRef.current !== lastBurst) {
         lastBurst = burstTriggerRef.current;
         for (const it of items) {
-          it.vel.add(
-            new THREE.Vector3(
-              (Math.random() - 0.5) * 0.28,
-              0.18 + Math.random() * 0.15,
-              (Math.random() - 0.5) * 0.16,
-            ),
-          );
+          it.vel.x += (Math.random() - 0.5) * 0.28;
+          it.vel.y += 0.18 + Math.random() * 0.15;
+          it.vel.z += (Math.random() - 0.5) * 0.16;
         }
       }
 
@@ -283,7 +293,7 @@ export default function ObjectClickMomentum() {
             deltaVec.normalize();
             a.pos.addScaledVector(deltaVec, -overlap);
             b.pos.addScaledVector(deltaVec, overlap);
-            const relVel = b.vel.clone().sub(a.vel).dot(deltaVec);
+            const relVel = relVelVec.copy(b.vel).sub(a.vel).dot(deltaVec);
             if (relVel < 0) {
               const impulse = -relVel * 0.74;
               a.vel.addScaledVector(deltaVec, -impulse);
@@ -308,13 +318,13 @@ export default function ObjectClickMomentum() {
       }
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('resize', onResize);
@@ -335,16 +345,17 @@ export default function ObjectClickMomentum() {
       <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-[#e6e6e3]/80 px-6 py-3.5 backdrop-blur-md sm:px-12">
         <span className="text-base font-bold tracking-tight">KINETIC®</span>
         <nav className="hidden items-center gap-8 text-xs font-medium uppercase tracking-widest text-neutral-600 md:flex">
-          <a href="#work" className="hover:text-black">Work</a>
-          <a href="#capabilities" className="hover:text-black">Capabilities</a>
-          <a href="#contact" className="hover:text-black">Contact</a>
+          <button type="button" onClick={() => document.getElementById('work')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Work</button>
+          <button type="button" onClick={() => document.getElementById('capabilities')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Capabilities</button>
+          <button type="button" onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Contact</button>
         </nav>
-        <a
-          href="#contact"
+        <button
+          type="button"
+          onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })}
           className="rounded-full bg-[#111111] px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
           Start a Project
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: Full-Viewport 3D Physics Hero */}

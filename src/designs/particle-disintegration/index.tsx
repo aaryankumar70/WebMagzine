@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ArrowDown, ArrowUpRight, Check, Cpu, ShieldCheck, Waves } from 'lucide-react';
 import { useLenis } from '../../hooks/useLenis';
 
@@ -68,7 +64,7 @@ const PARTICLE_VERT = /* glsl */ `
 
     vec4 mvPos = modelViewMatrix * vec4(scatteredPos, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = (2.0 + influence * 2.8 + aSeed.y * 1.1) * uPixelRatio * (5.2 / -mvPos.z);
+    gl_PointSize = (2.8 + influence * 4.2 + aSeed.y * 1.5) * uPixelRatio * (5.2 / -mvPos.z);
   }
 `;
 
@@ -81,11 +77,13 @@ const PARTICLE_FRAG = /* glsl */ `
     float r = dot(c, c);
     if (r > 0.25) discard;
 
-    float alpha = smoothstep(0.25, 0.03, r);
-    vec3 coldCore = mix(vec3(0.40, 0.48, 0.60), vec3(0.84, 0.91, 1.0), vShade);
-    vec3 iceGlow = vec3(0.82, 0.96, 1.0) * 1.45;
-    vec3 col = mix(coldCore, iceGlow, pow(vScatter, 0.75));
-    gl_FragColor = vec4(col, alpha * mix(0.84, 0.98, vScatter));
+    float soft = smoothstep(0.25, 0.015, r);
+    float halo = exp(-r * 14.0) * 0.65;
+    float alpha = soft * 0.65 + halo * 0.55;
+    vec3 coldCore = mix(vec3(0.42, 0.52, 0.66), vec3(0.88, 0.94, 1.0), vShade);
+    vec3 iceGlow = vec3(0.84, 0.97, 1.0) * 1.35;
+    vec3 col = mix(coldCore, iceGlow, pow(vScatter, 0.72));
+    gl_FragColor = vec4(col, alpha * mix(0.75, 0.98, vScatter));
   }
 `;
 
@@ -119,21 +117,15 @@ export default function ParticleDisintegration() {
     camera.position.set(0, 0.15, 6.4);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       alpha: true,
       powerPreference: 'high-performance',
     });
-    const dpr = Math.min(window.devicePixelRatio, 2);
+    const dpr = Math.min(window.devicePixelRatio, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(renderer.domElement);
-
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.55, 0.72);
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
 
     const cdf: number[] = [];
     let acc = 0;
@@ -142,7 +134,7 @@ export default function ParticleDisintegration() {
       cdf.push(acc);
     }
 
-    const COUNT = 150000;
+    const COUNT = 48000;
     const positions = new Float32Array(COUNT * 3);
     const seeds = new Float32Array(COUNT * 3);
     const shades = new Float32Array(COUNT);
@@ -215,20 +207,22 @@ export default function ParticleDisintegration() {
     const targetCursor = new THREE.Vector3(99, 99, 0);
     const smoothCursor = new THREE.Vector3(99, 99, 0);
     const prevCursor = new THREE.Vector3(99, 99, 0);
+    const rayHit = new THREE.Vector3();
+    const velTmp = new THREE.Vector3();
     let hasPointer = false;
+    let inView = true;
 
     const onPointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNDC, camera);
-      const hit = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(plane, hit)) {
-        points.worldToLocal(hit);
-        targetCursor.copy(hit);
+      if (raycaster.ray.intersectPlane(plane, rayHit)) {
+        points.worldToLocal(rayHit);
+        targetCursor.copy(rayHit);
         if (!hasPointer) {
-          smoothCursor.copy(hit);
-          prevCursor.copy(hit);
+          smoothCursor.copy(rayHit);
+          prevCursor.copy(rayHit);
           hasPointer = true;
         }
       }
@@ -249,7 +243,6 @@ export default function ParticleDisintegration() {
       ring1.position.x = points.position.x;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      composer.setSize(w, h);
     };
 
     onResize();
@@ -258,8 +251,18 @@ export default function ParticleDisintegration() {
     dom.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('resize', onResize);
 
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
       uniforms.uTime.value = t;
       points.rotation.y = Math.sin(t * 0.35) * 0.3;
@@ -267,8 +270,8 @@ export default function ParticleDisintegration() {
       if (hasPointer) {
         smoothCursor.lerp(targetCursor, 0.22);
         uniforms.uCursor.value.copy(smoothCursor);
-        const vel = smoothCursor.clone().sub(prevCursor);
-        uniforms.uCursorVel.value.lerp(vel, 0.35);
+        velTmp.copy(smoothCursor).sub(prevCursor);
+        uniforms.uCursorVel.value.lerp(velTmp, 0.35);
         prevCursor.copy(smoothCursor);
       } else {
         const sweepX = Math.sin(t * 1.1) * 1.25;
@@ -278,14 +281,14 @@ export default function ParticleDisintegration() {
         uniforms.uCursorVel.value.set(Math.cos(t * 1.1) * 0.06, 0, 0);
       }
 
-      composer.render();
-      rafId = requestAnimationFrame(tick);
+      renderer.render(scene, camera);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('resize', onResize);
@@ -293,7 +296,6 @@ export default function ParticleDisintegration() {
       material.dispose();
       ringGeo1.dispose();
       ringMat.dispose();
-      composer.dispose();
       renderer.dispose();
       if (dom.parentNode === container) container.removeChild(dom);
     };
@@ -312,20 +314,39 @@ export default function ParticleDisintegration() {
         </div>
 
         <nav className="hidden items-center gap-8 text-xs font-medium tracking-wider text-slate-400 md:flex">
-          <a href="#engineering" className="hover:text-white">Acoustics</a>
-          <a href="#configure" className="hover:text-white">Configure</a>
-          <a href="#specs" className="hover:text-white">Specs</a>
+          <button
+            type="button"
+            onClick={() => document.getElementById('engineering')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-white"
+          >
+            Acoustics
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('configure')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-white"
+          >
+            Configure
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('specs')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-white"
+          >
+            Specs
+          </button>
         </nav>
 
-        <a
-          href="#configure"
+        <button
+          type="button"
+          onClick={() => document.getElementById('configure')?.scrollIntoView({ behavior: 'smooth' })}
           className="rounded-full bg-sky-300 px-4 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-sky-200"
         >
           Reserve — {currentEdition.price}
-        </a>
+        </button>
       </header>
 
-      {/* SECTION 1: 150,000-Particle Sculptural Product Hero */}
+      {/* SECTION 1: 48,000-Particle Sculptural Product Hero */}
       <section
         className="relative flex h-screen w-full items-center overflow-hidden"
         style={{
@@ -344,23 +365,25 @@ export default function ParticleDisintegration() {
               Sound sculpted in suspended frost.
             </h1>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
-              Sweep the cursor through 150,000 crystalline acoustic nodes. Aether-01 maps every room reflection at 48,000 samples per second.
+              Sweep the cursor through 48,000 crystalline acoustic nodes. Aether-01 maps every room reflection in real time.
             </p>
             <div className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3">
-              <a
-                href="#configure"
+              <button
+                type="button"
+                onClick={() => document.getElementById('configure')?.scrollIntoView({ behavior: 'smooth' })}
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-xs font-bold text-black transition hover:bg-sky-200"
               >
                 <span>Configure Aether-01</span>
                 <ArrowUpRight className="h-4 w-4" />
-              </a>
-              <a
-                href="#engineering"
-                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/15"
+              </button>
+              <button
+                type="button"
+                onClick={() => document.getElementById('engineering')?.scrollIntoView({ behavior: 'smooth' })}
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/15"
               >
                 <span>Engineering</span>
                 <ArrowDown className="h-3.5 w-3.5" />
-              </a>
+              </button>
             </div>
           </div>
         </div>

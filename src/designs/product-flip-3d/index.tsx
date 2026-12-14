@@ -211,7 +211,7 @@ export default function ProductFlip3D() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -293,19 +293,30 @@ export default function ProductFlip3D() {
     onResize();
     window.addEventListener('resize', onResize);
 
+    let inView = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
       canGroup.rotation.y = spinStateRef.current.angle + Math.sin(t * 1.1) * 0.16;
       canGroup.position.y = -0.1 + Math.sin(t * 1.8) * 0.06;
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       gsap.killTweensOf(spinStateRef.current);
       window.removeEventListener('resize', onResize);
       bodyGeo.dispose();
@@ -337,17 +348,18 @@ export default function ProductFlip3D() {
       <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-white/75 px-6 py-3.5 backdrop-blur-xl sm:px-12">
         <span className="text-lg font-bold tracking-tight">MANA</span>
         <nav className="hidden items-center gap-8 text-xs font-medium text-neutral-700 md:flex">
-          <a href="#flavors" className="hover:text-black">Flavors</a>
-          <a href="#ingredients" className="hover:text-black">Botanicals</a>
-          <a href="#bundles" className="hover:text-black">Shop Packs</a>
+          <button type="button" onClick={() => document.getElementById('flavors')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Flavors</button>
+          <button type="button" onClick={() => document.getElementById('ingredients')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Botanicals</button>
+          <button type="button" onClick={() => document.getElementById('bundles')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-black">Shop Packs</button>
         </nav>
-        <a
-          href="#bundles"
+        <button
+          type="button"
+          onClick={() => document.getElementById('bundles')?.scrollIntoView({ behavior: 'smooth' })}
           className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
           <ShoppingBag className="h-3.5 w-3.5" />
           <span>Cart ({cartCount})</span>
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: 3D Can Product Hero */}
@@ -421,12 +433,13 @@ export default function ProductFlip3D() {
               >
                 {justAdded ? 'Added to Cart ✓' : `Add 12-Pack — $36`}
               </button>
-              <a
-                href="#ingredients"
+              <button
+                type="button"
+                onClick={() => document.getElementById('ingredients')?.scrollIntoView({ behavior: 'smooth' })}
                 className="rounded-full bg-white/80 px-5 py-3.5 text-xs font-semibold text-black backdrop-blur-md transition hover:bg-white"
               >
                 Nutrition &amp; Notes
-              </a>
+              </button>
             </div>
           </div>
         </div>

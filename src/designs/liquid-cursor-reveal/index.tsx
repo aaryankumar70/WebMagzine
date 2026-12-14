@@ -208,7 +208,7 @@ export default function LiquidCursorReveal() {
     const height = container.clientHeight || window.innerHeight;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = 'block';
@@ -322,8 +322,19 @@ export default function LiquidCursorReveal() {
     dom.addEventListener('pointermove', onPointerMove);
     dom.addEventListener('pointerleave', onPointerLeave);
 
+    let inView = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
     let rafId = 0;
     const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const t = now * 0.001;
       const cfg = PRESETS[presetRef.current];
       const idleDelay = now - lastMoveTime > 950;
@@ -363,13 +374,13 @@ export default function LiquidCursorReveal() {
       const tmp = rtA;
       rtA = rtB;
       rtB = tmp;
-      rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       ro.disconnect();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerleave', onPointerLeave);
@@ -403,18 +414,37 @@ export default function LiquidCursorReveal() {
         </div>
 
         <nav className="hidden items-center gap-8 text-xs font-medium uppercase tracking-widest text-neutral-700 md:flex">
-          <a href="#telemetry" className="hover:text-black">Telemetry</a>
-          <a href="#capsule" className="hover:text-black">Capsule Drop</a>
-          <a href="#calendar" className="hover:text-black">Calendar</a>
+          <button
+            type="button"
+            onClick={() => document.getElementById('telemetry')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-black"
+          >
+            Telemetry
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('capsule')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-black"
+          >
+            Capsule Drop
+          </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('calendar')?.scrollIntoView({ behavior: 'smooth' })}
+            className="hover:text-black"
+          >
+            Calendar
+          </button>
         </nav>
 
-        <a
-          href="#capsule"
+        <button
+          type="button"
+          onClick={() => document.getElementById('capsule')?.scrollIntoView({ behavior: 'smooth' })}
           className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800"
         >
           <ShoppingBag className="h-3.5 w-3.5 text-[#facc15]" />
           <span>Bag ({bagCount})</span>
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: Full-Viewport Liquid Reveal Hero */}
@@ -461,13 +491,14 @@ export default function LiquidCursorReveal() {
                 {persist ? 'Locked' : 'Live Heal'}
               </button>
             </div>
-            <a
-              href="#telemetry"
+            <button
+              type="button"
+              onClick={() => document.getElementById('telemetry')?.scrollIntoView({ behavior: 'smooth' })}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md transition hover:bg-white hover:text-black"
               aria-label="Scroll down"
             >
               <ArrowDown className="h-4 w-4" />
-            </a>
+            </button>
           </div>
         </div>
       </section>

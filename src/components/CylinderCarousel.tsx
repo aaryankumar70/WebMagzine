@@ -90,7 +90,7 @@ export function CylinderCarousel({
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
@@ -133,6 +133,8 @@ export function CylinderCarousel({
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-99, -99);
+    const visibleRayMeshes: THREE.Mesh[] = [];
+    let pointerDirty = false;
     let isDragging = false;
     let dragDistance = 0;
     let lastClientX = 0;
@@ -145,6 +147,7 @@ export function CylinderCarousel({
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      pointerDirty = true;
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -259,6 +262,7 @@ export function CylinderCarousel({
       const activeRing = activeRingRef.current;
       let bestIdx = 0;
       let bestAbsAngle = Infinity;
+      visibleRayMeshes.length = 0;
 
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
@@ -286,6 +290,9 @@ export function CylinderCarousel({
         slot.mesh.visible = opacity > 0.01;
         slot.mesh.material.opacity = opacity;
         slot.mesh.rotation.y = wrapped;
+        if (slot.mesh.visible && opacity > 0.45) {
+          visibleRayMeshes.push(slot.mesh);
+        }
 
         // Subtle kinetic lean during fast rotation + gentle hover lift
         slot.mesh.rotation.z = THREE.MathUtils.clamp(-rotDiff * 0.055, -0.04, 0.04);
@@ -304,14 +311,10 @@ export function CylinderCarousel({
         }
       }
 
-      if (!isDragging && pointer.x > -2) {
+      if (!isDragging && pointerDirty && pointer.x > -2) {
+        pointerDirty = false;
         raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObjects(
-          slots
-            .filter((s) => s.mesh.visible && s.mesh.material.opacity > 0.45)
-            .map((s) => s.mesh),
-          false,
-        );
+        const hits = raycaster.intersectObjects(visibleRayMeshes, false);
         if (hits.length > 0) {
           const hitIdx = hits[0].object.userData.itemIndex as number;
           hoveredSlotIndex = hitIdx;

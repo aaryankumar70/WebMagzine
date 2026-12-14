@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useLenis } from '../../hooks/useLenis';
 
@@ -130,275 +128,81 @@ const REELS = [
   },
 ];
 
-function buildLevitatingFigure(disposables: THREE.BufferGeometry[], mats: THREE.Material[]) {
-  const root = new THREE.Group();
-
-  // Intentional matte architectural vinyl / technical streetwear sculptural shading
-  const jacketMat = new THREE.MeshStandardMaterial({
-    color: 0x18181b,
-    roughness: 0.58,
-    metalness: 0.18,
-    flatShading: true,
-  });
-  const trouserMat = new THREE.MeshStandardMaterial({
-    color: 0x222328,
-    roughness: 0.65,
-    metalness: 0.12,
-    flatShading: true,
-  });
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xdba98c,
-    roughness: 0.52,
-    flatShading: true,
-  });
-  const visorMat = new THREE.MeshPhysicalMaterial({
-    color: 0x050507,
-    roughness: 0.08,
-    metalness: 0.88,
-    iridescence: 0.85,
-    clearcoat: 1.0,
-    envMapIntensity: 2.2,
-  });
-  const sneakerMat = new THREE.MeshStandardMaterial({
-    color: 0xe11d48,
-    roughness: 0.35,
-    metalness: 0.1,
-    flatShading: true,
-  });
-  const soleMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.45 });
-  mats.push(jacketMat, trouserMat, skinMat, visorMat, sneakerMat, soleMat);
-
-  // Tailored Angular Cropped Jacket Torso (broad shoulders tapering neatly to waist)
-  const torsoGeo = new THREE.CylinderGeometry(0.42, 0.27, 0.78, 8);
-  torsoGeo.scale(1.18, 1, 0.66);
-  const waistGeo = new THREE.CylinderGeometry(0.27, 0.3, 0.2, 8);
-  waistGeo.scale(1.12, 1, 0.68);
-  const collarGeo = new THREE.CylinderGeometry(0.18, 0.21, 0.16, 8);
-  disposables.push(torsoGeo, waistGeo, collarGeo);
-
-  const torso = new THREE.Mesh(torsoGeo, jacketMat);
-  torso.position.y = 0.56;
-  const waist = new THREE.Mesh(waistGeo, trouserMat);
-  waist.position.y = 0.1;
-  const collar = new THREE.Mesh(collarGeo, jacketMat);
-  collar.position.y = 0.98;
-  root.add(torso, waist, collar);
-
-  // Sculpted Head + Sleek Beanie + Wrap Chrome Visor
-  const neckGeo = new THREE.CylinderGeometry(0.09, 0.1, 0.14, 8);
-  const headGeo = new THREE.DodecahedronGeometry(0.21, 1);
-  const beanieGeo = new THREE.SphereGeometry(0.225, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  const visorGeo = new THREE.BoxGeometry(0.35, 0.085, 0.16);
-  disposables.push(neckGeo, headGeo, beanieGeo, visorGeo);
-
-  const neck = new THREE.Mesh(neckGeo, skinMat);
-  neck.position.set(0, 1.05, 0);
-  const head = new THREE.Mesh(headGeo, skinMat);
-  head.position.set(0, 1.24, 0.02);
-  const beanie = new THREE.Mesh(beanieGeo, jacketMat);
-  beanie.position.set(0, 1.27, 0.01);
-  beanie.rotation.x = -0.16;
-  const visor = new THREE.Mesh(visorGeo, visorMat);
-  visor.position.set(0, 1.24, 0.16);
-  root.add(neck, head, beanie, visor);
-
-  // Outstretched Zero-Gravity Arms (side * 1.08 angles arms cleanly OUTWARD like wings!)
-  const upperArmGeo = new THREE.CylinderGeometry(0.115, 0.098, 0.54, 8);
-  const forearmGeo = new THREE.CylinderGeometry(0.098, 0.076, 0.48, 8);
-  const handGeo = new THREE.DodecahedronGeometry(0.085, 0);
-  disposables.push(upperArmGeo, forearmGeo, handGeo);
-
-  const buildArm = (side: -1 | 1) => {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.48, 0.88, 0);
-    shoulder.rotation.z = side * 1.08;
-    shoulder.rotation.x = side === -1 ? -0.22 : 0.16;
-
-    const u = new THREE.Mesh(upperArmGeo, jacketMat);
-    u.position.y = -0.25;
-    shoulder.add(u);
-
-    const elbow = new THREE.Group();
-    elbow.position.y = -0.52;
-    elbow.rotation.x = -0.45;
-    elbow.rotation.z = side * 0.22;
-    const f = new THREE.Mesh(forearmGeo, jacketMat);
-    f.position.y = -0.22;
-    const h = new THREE.Mesh(handGeo, skinMat);
-    h.position.y = -0.48;
-    elbow.add(f, h);
-    shoulder.add(elbow);
-    return shoulder;
-  };
-  root.add(buildArm(-1), buildArm(1));
-
-  // Wide Baggy Cargo Trousers + Levitating Bent Legs + Vibrant Scarlet Sneakers
-  const thighGeo = new THREE.CylinderGeometry(0.175, 0.155, 0.62, 8);
-  const shinGeo = new THREE.CylinderGeometry(0.155, 0.125, 0.58, 8);
-  const pocketGeo = new THREE.BoxGeometry(0.11, 0.22, 0.16);
-  const shoeGeo = new THREE.BoxGeometry(0.19, 0.13, 0.42);
-  const soleGeo = new THREE.BoxGeometry(0.2, 0.06, 0.44);
-  disposables.push(thighGeo, shinGeo, pocketGeo, shoeGeo, soleGeo);
-
-  const buildLeg = (side: -1 | 1) => {
-    const hip = new THREE.Group();
-    hip.position.set(side * 0.19, 0.02, 0);
-    hip.rotation.x = side === -1 ? -0.68 : -0.26;
-    hip.rotation.z = side * 0.16;
-
-    const thigh = new THREE.Mesh(thighGeo, trouserMat);
-    thigh.position.y = -0.3;
-    const pocket = new THREE.Mesh(pocketGeo, trouserMat);
-    pocket.position.set(side * 0.15, -0.32, 0.02);
-    hip.add(thigh, pocket);
-
-    const knee = new THREE.Group();
-    knee.position.y = -0.58;
-    knee.rotation.x = side === -1 ? 1.05 : 0.52;
-    const shin = new THREE.Mesh(shinGeo, trouserMat);
-    shin.position.y = -0.28;
-    knee.add(shin);
-
-    const foot = new THREE.Group();
-    foot.position.set(0, -0.58, 0.08);
-    foot.rotation.x = side === -1 ? -0.22 : 0.14;
-    const sneaker = new THREE.Mesh(shoeGeo, sneakerMat);
-    const sole = new THREE.Mesh(soleGeo, soleMat);
-    sole.position.y = -0.075;
-    foot.add(sneaker, sole);
-    knee.add(foot);
-    hip.add(knee);
-    return hip;
-  };
-  root.add(buildLeg(-1), buildLeg(1));
-
-  return root;
-}
-
 export default function ZeroGravity() {
   useLenis(true);
-  const canvasRef = useRef<HTMLDivElement>(null);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  const [scrollY, setScrollY] = useState(0);
+  const stageRef = useRef<HTMLElement>(null);
+  const stageInnerRef = useRef<HTMLDivElement>(null);
+  const panelRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const subjectRef = useRef<HTMLDivElement>(null);
   const [selectedPanel, setSelectedPanel] = useState<string>('WORLDS 26');
   const [booked, setBooked] = useState(false);
 
+  // Pure DOM-ref GPU transform loop (ZERO React setState re-renders per frame!)
   useEffect(() => {
+    const stageEl = stageRef.current;
+    if (!stageEl) return;
+
     let targetX = 0;
     let targetY = 0;
     let curX = 0;
     let curY = 0;
     let rafId = 0;
+    let inView = true;
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(stageEl);
 
     const onMove = (e: PointerEvent) => {
       targetX = (e.clientX / window.innerWidth - 0.5) * 2;
       targetY = (e.clientY / window.innerHeight - 0.5) * 2;
     };
-    const onScroll = () => setScrollY(window.scrollY);
+    window.addEventListener('pointermove', onMove, { passive: true });
 
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    const tick = () => {
-      curX += (targetX - curX) * 0.08;
-      curY += (targetY - curY) * 0.08;
-      setPointer({ x: curX, y: curY });
+    const tick = (now: number) => {
       rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
+
+      curX += (targetX - curX) * 0.085;
+      curY += (targetY - curY) * 0.085;
+      const scrollY = window.scrollY;
+      const floatBob = Math.sin(now * 0.0016) * 8;
+
+      if (stageInnerRef.current) {
+        stageInnerRef.current.style.transform = `rotateY(${curX * 5.5}deg) rotateX(${-curY * 4.5}deg)`;
+      }
+
+      for (let i = 0; i < FLOATING_PANELS.length; i++) {
+        const btn = panelRefs.current[i];
+        if (!btn) continue;
+        const p = FLOATING_PANELS[i];
+        const tx = -curX * 40 * p.depth;
+        const ty = -curY * 28 * p.depth - scrollY * 0.14 * p.depth;
+        const tz = p.depth * 45;
+        btn.style.transform = `translate3d(${tx}px, ${ty}px, ${tz}px) rotate(${p.rot + curX * 3.2}deg)`;
+      }
+
+      if (subjectRef.current) {
+        subjectRef.current.style.transform = `translate3d(calc(-50% + ${curX * 15}px), calc(-50% + ${curY * 9 - scrollY * 0.06 + floatBob}px), 65px) rotateY(${curX * 6}deg)`;
+      }
     };
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, []);
-
-  // Three.js Real 3D Isolated Levitating Creative Director Figure matching video center
-  useEffect(() => {
-    const container = canvasRef.current;
-    if (!container) return;
-
-    const width = container.clientWidth || 520;
-    const height = container.clientHeight || 540;
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 50);
-    camera.position.set(0, 0.1, 6.2);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(width, height);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
-    container.appendChild(renderer.domElement);
-
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envRT.texture;
-
-    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
-    key.position.set(3, 5, 4);
-    scene.add(key);
-
-    const rimRed = new THREE.PointLight(0xf43f5e, 10, 12);
-    rimRed.position.set(-2.5, -0.8, 2.5);
-    scene.add(rimRed);
-
-    const disposables: THREE.BufferGeometry[] = [];
-    const mats: THREE.Material[] = [];
-    const figure = buildLevitatingFigure(disposables, mats);
-    figure.position.y = 0.08;
-    scene.add(figure);
-
-    const ptr = new THREE.Vector2(0, 0);
-    const onPtr = (e: PointerEvent) => {
-      ptr.x = (e.clientX / window.innerWidth - 0.5) * 2;
-      ptr.y = (e.clientY / window.innerHeight - 0.5) * 2;
-    };
-    window.addEventListener('pointermove', onPtr);
-
-    const onResize = () => {
-      if (!container) return;
-      const w = container.clientWidth || 520;
-      const h = container.clientHeight || 540;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-    window.addEventListener('resize', onResize);
-
-    let raf = 0;
-    const animate = (now: number) => {
-      const t = now * 0.001;
-      figure.position.y = 0.1 + Math.sin(t * 1.5) * 0.12;
-      figure.rotation.y += (ptr.x * 0.65 - figure.rotation.y) * 0.07;
-      figure.rotation.x += (-ptr.y * 0.28 + 0.06 - figure.rotation.x) * 0.07;
-      figure.rotation.z = Math.sin(t * 1.1) * 0.04 - ptr.x * 0.08;
-      renderer.render(scene, camera);
-      raf = requestAnimationFrame(animate);
-    };
-    raf = requestAnimationFrame(animate);
-
-    const dom = renderer.domElement;
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onPtr);
-      window.removeEventListener('resize', onResize);
-      disposables.forEach((g) => g.dispose());
-      mats.forEach((m) => m.dispose());
-      envRT.dispose();
-      pmrem.dispose();
-      renderer.dispose();
-      if (dom.parentNode === container) container.removeChild(dom);
     };
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-[#ededeb] text-[#111111]">
+    <div className="min-h-screen w-full bg-[#efefec] text-[#111111]">
       {/* Editorial Creative Director Navbar */}
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-[#ededeb]/80 px-6 py-3.5 backdrop-blur-xl sm:px-12">
+      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between border-b border-black/10 bg-[#efefec]/85 px-6 py-3.5 backdrop-blur-md sm:px-12">
         <span className="font-mono-code text-xs font-bold uppercase tracking-[0.2em]">
           LEVITATE // CD
         </span>
@@ -437,11 +241,12 @@ export default function ZeroGravity() {
       {/* SECTION 1: Zero Gravity Floating Spatial Stage */}
       <section
         id="stage"
+        ref={stageRef}
         className="relative flex h-screen w-full items-center justify-center overflow-hidden pt-14"
         style={{
           perspective: '1200px',
           background:
-            'radial-gradient(circle at 50% 44%, #ffffff 0%, #ededeb 58%, #dfdfd9 100%)',
+            'radial-gradient(circle at 50% 42%, #ffffff 0%, #f3f3f0 56%, #e4e4de 100%)',
         }}
       >
         {/* Top Client Badges */}
@@ -453,23 +258,21 @@ export default function ZeroGravity() {
           <span>POPCORN</span>
         </div>
 
-        {/* Multi-Depth Floating Parallax Panels */}
+        {/* Multi-Depth Floating Parallax Panels (GPU DOM-ref driven) */}
         <div
-          className="relative h-full w-full max-w-7xl"
-          style={{
-            transformStyle: 'preserve-3d',
-            transform: `rotateY(${pointer.x * 6}deg) rotateX(${-pointer.y * 5}deg)`,
-          }}
+          ref={stageInnerRef}
+          className="relative h-full w-full max-w-7xl will-change-transform"
+          style={{ transformStyle: 'preserve-3d' }}
         >
           {FLOATING_PANELS.map((p, idx) => {
-            const tx = -pointer.x * 42 * p.depth;
-            const ty = -pointer.y * 30 * p.depth - scrollY * 0.14 * p.depth;
-            const tz = p.depth * 45;
             const isSelected = selectedPanel === p.title;
 
             return (
               <button
                 key={p.id}
+                ref={(el) => {
+                  panelRefs.current[idx] = el;
+                }}
                 type="button"
                 onClick={() => setSelectedPanel(p.title)}
                 style={{
@@ -479,10 +282,10 @@ export default function ZeroGravity() {
                   height: p.h,
                   backgroundColor: p.bg,
                   color: p.fg,
-                  transform: `translate3d(${tx}px, ${ty}px, ${tz}px) rotate(${p.rot + pointer.x * 3.5}deg)`,
+                  transform: `translate3d(0px, 0px, ${p.depth * 45}px) rotate(${p.rot}deg)`,
                   zIndex: Math.round(p.depth * 10) + (idx % 2),
                 }}
-                className={`group hidden md:block absolute overflow-hidden rounded-xl border shadow-[0_24px_60px_rgba(0,0,0,0.16)] transition-shadow ${
+                className={`group hidden md:block absolute overflow-hidden rounded-xl border shadow-[0_24px_60px_rgba(0,0,0,0.16)] will-change-transform transition-shadow ${
                   isSelected ? 'border-red-500 ring-2 ring-red-500/40' : 'border-black/15 hover:shadow-2xl'
                 }`}
               >
@@ -502,18 +305,23 @@ export default function ZeroGravity() {
             );
           })}
 
-          {/* Centered Genuine 3D Levitating Streetwear Figure (Zero Rectangular Frame Crop!) */}
+          {/* Centered True Alpha-Transparent Levitating Figure matching idea2.mp4 */}
           <div
-            className="pointer-events-none absolute left-1/2 top-1/2 flex flex-col items-center"
-            style={{
-              transform: `translate3d(calc(-50% + ${pointer.x * 16}px), calc(-50% + ${pointer.y * 10 - scrollY * 0.06}px), 65px)`,
-            }}
+            ref={subjectRef}
+            className="pointer-events-none absolute left-1/2 top-1/2 flex flex-col items-center will-change-transform"
+            style={{ transform: 'translate3d(-50%, -50%, 65px)' }}
           >
-            <div ref={canvasRef} className="h-[460px] w-[390px] sm:h-[520px] sm:w-[460px]" />
+            <img
+              src="/assets/zero-gravity-figure.png"
+              alt="Levitating creative director suspended mid-air"
+              draggable={false}
+              className="h-[430px] w-auto max-w-none select-none object-contain sm:h-[510px]"
+              style={{ filter: 'drop-shadow(0 28px 34px rgba(0, 0, 0, 0.22))' }}
+            />
 
-            {/* Compact Focus Tag + Soft Hover Shadow underneath Scarlet Sneakers */}
-            <div className="-mt-4 flex flex-col items-center">
-              <div className="h-4 w-36 rounded-full bg-black/20 blur-md" />
+            {/* Soft Hover Floor Shadow + Active Focus Pill beneath Crimson Sneakers */}
+            <div className="-mt-3 flex flex-col items-center">
+              <div className="h-3.5 w-32 rounded-full bg-black/20 blur-md" />
               <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-3 py-1 font-mono-code text-[10px] font-bold tracking-wider text-white shadow-lg">
                 <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                 <span>FOCUS // {selectedPanel}</span>

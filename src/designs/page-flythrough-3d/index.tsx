@@ -101,26 +101,37 @@ const PLANS = [
 export default function PageFlythrough3D() {
   useLenis(true);
   const corridorRef = useRef<HTMLDivElement>(null);
+  const corridorPlaneRef = useRef<HTMLDivElement>(null);
   const starCanvasRef = useRef<HTMLCanvasElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const tiltRef = useRef(54);
+  const travelRef = useRef(0);
   const [is3D, setIs3D] = useState(true);
-  const [tiltDeg, setTiltDeg] = useState(54);
   const [activeTab, setActiveTab] = useState(0);
   const [annual, setAnnual] = useState(true);
 
-  // Ambient constellation canvas
+  // Ambient constellation canvas (paused when offscreen for locked 60fps scroll)
   useEffect(() => {
     const canvas = starCanvasRef.current;
-    if (!canvas) return;
+    const corridorEl = corridorRef.current;
+    if (!canvas || !corridorEl) return;
     const ctx = canvas.getContext('2d')!;
     let rafId = 0;
+    let inView = true;
 
-    const nodes = Array.from({ length: 44 }, () => ({
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(corridorEl);
+
+    const nodes = Array.from({ length: 28 }, () => ({
       x: Math.random(),
       y: Math.random(),
       vx: (Math.random() - 0.5) * 0.00025,
       vy: (Math.random() - 0.5) * 0.00025,
-      r: 1 + Math.random() * 1.5,
+      r: 1 + Math.random() * 1.4,
     }));
 
     const resize = () => {
@@ -131,6 +142,8 @@ export default function PageFlythrough3D() {
     window.addEventListener('resize', resize);
 
     const draw = () => {
+      rafId = requestAnimationFrame(draw);
+      if (!inView || document.hidden) return;
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
@@ -160,17 +173,22 @@ export default function PageFlythrough3D() {
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      rafId = requestAnimationFrame(draw);
     };
     rafId = requestAnimationFrame(draw);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, []);
 
-  // Native scroll-driven 3D corridor flight
+  const syncCorridorTransform = (is3dNow: boolean) => {
+    if (!corridorPlaneRef.current) return;
+    corridorPlaneRef.current.style.transform = `translateY(${is3dNow ? 40 : 10}px) rotateX(${tiltRef.current}deg) translateY(${travelRef.current}px)`;
+  };
+
+  // Native DOM-ref scroll-driven 3D corridor flight (zero React re-renders!)
   useEffect(() => {
     const onScroll = () => {
       const el = corridorRef.current;
@@ -178,7 +196,8 @@ export default function PageFlythrough3D() {
       const rect = el.getBoundingClientRect();
       const maxScroll = Math.max(el.offsetHeight - window.innerHeight, 1);
       const p = Math.min(Math.max(-rect.top / maxScroll, 0), 1);
-      setScrollProgress(p);
+      travelRef.current = -p * 1650;
+      syncCorridorTransform(tiltRef.current > 20);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -188,16 +207,17 @@ export default function PageFlythrough3D() {
   const toggleMode = () => {
     const next = !is3D;
     setIs3D(next);
-    const proxy = { deg: tiltDeg };
+    const proxy = { deg: tiltRef.current };
     gsap.to(proxy, {
       deg: next ? 54 : 0,
       duration: 0.75,
       ease: 'power3.inOut',
-      onUpdate: () => setTiltDeg(Math.round(proxy.deg)),
+      onUpdate: () => {
+        tiltRef.current = proxy.deg;
+        syncCorridorTransform(next);
+      },
     });
   };
-
-  const travelY = -scrollProgress * 1650;
 
   return (
     <div className="min-h-screen w-full bg-[#05081a] text-white">
@@ -212,9 +232,9 @@ export default function PageFlythrough3D() {
         </div>
 
         <nav className="hidden items-center gap-8 text-xs font-medium text-blue-100/75 md:flex">
-          <a href="#corridor" className="hover:text-white">3D Editions</a>
-          <a href="#architecture" className="hover:text-white">Developer SDK</a>
-          <a href="#pricing" className="hover:text-white">Pricing</a>
+          <button type="button" onClick={() => document.getElementById('corridor')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">3D Editions</button>
+          <button type="button" onClick={() => document.getElementById('architecture')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Developer SDK</button>
+          <button type="button" onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Pricing</button>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -225,12 +245,13 @@ export default function PageFlythrough3D() {
           >
             {is3D ? 'Flatten 2D' : 'Tilt 3D'}
           </button>
-          <a
-            href="#pricing"
+          <button
+            type="button"
+            onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}
             className="hidden rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#05081a] transition hover:bg-blue-100 sm:inline-flex"
           >
             Start Free
-          </a>
+          </button>
         </div>
       </header>
 
@@ -262,10 +283,11 @@ export default function PageFlythrough3D() {
             style={{ perspective: '940px', perspectiveOrigin: '50% 24%' }}
           >
             <div
-              className="relative w-full max-w-4xl origin-center px-6"
+              ref={corridorPlaneRef}
+              className="relative w-full max-w-4xl origin-center px-6 will-change-transform"
               style={{
                 transformStyle: 'preserve-3d',
-                transform: `translateY(${is3D ? 40 : 10}px) rotateX(${tiltDeg}deg) translateY(${travelY}px)`,
+                transform: `translateY(${is3D ? 40 : 10}px) rotateX(54deg) translateY(0px)`,
               }}
             >
               <div
@@ -283,7 +305,7 @@ export default function PageFlythrough3D() {
                 {SECTIONS.map((sec) => (
                   <div
                     key={sec.num}
-                    className="relative rounded-3xl border border-white/20 bg-slate-950/60 p-7 backdrop-blur-xl shadow-[0_35px_95px_rgba(0,0,0,0.5)] sm:p-10"
+                    className="relative rounded-3xl border border-white/20 bg-[#060d28]/90 p-7 shadow-[0_35px_95px_rgba(0,0,0,0.5)] sm:p-10"
                     style={{ transformStyle: 'preserve-3d' }}
                   >
                     <div className="flex items-center justify-between">

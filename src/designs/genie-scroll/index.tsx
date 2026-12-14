@@ -170,7 +170,7 @@ export default function GenieScroll() {
     camera.position.set(0, 0, 7.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
@@ -243,8 +243,19 @@ export default function GenieScroll() {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
 
+    let inView = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        inView = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    obs.observe(container);
+
     let rafId = 0;
     const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      if (!inView || document.hidden) return;
       const prev = currentScroll;
       currentScroll += (targetScroll - currentScroll) * 0.12;
       const rawVel = currentScroll - prev;
@@ -263,12 +274,12 @@ export default function GenieScroll() {
       }
 
       renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
 
     return () => {
       cancelAnimationFrame(rafId);
+      obs.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       cardGeo.dispose();
@@ -289,16 +300,17 @@ export default function GenieScroll() {
           Three Hundred
         </span>
         <nav className="hidden items-center gap-8 text-xs text-neutral-400 md:flex">
-          <a href="#feed" className="hover:text-white">Work</a>
-          <a href="#practice" className="hover:text-white">Practice</a>
-          <a href="#roster" className="hover:text-white">Clients</a>
+          <button type="button" onClick={() => document.getElementById('feed')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Work</button>
+          <button type="button" onClick={() => document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Practice</button>
+          <button type="button" onClick={() => document.getElementById('roster')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Clients</button>
         </nav>
-        <a
-          href="#practice"
+        <button
+          type="button"
+          onClick={() => document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth' })}
           className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-medium transition hover:bg-white hover:text-black"
         >
           Inquiries
-        </a>
+        </button>
       </header>
 
       {/* SECTION 1: Editorial Studio Masthead */}

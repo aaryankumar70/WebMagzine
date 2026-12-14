@@ -74,7 +74,7 @@ const MOTIF_IMAGES: Partial<Record<PreviewMotif, string>> = {
   'action-spiral': '/assets/spiral-installation.jpg',
   'dynamic-hand': '/assets/editorial-botanical.jpg',
   'infinite-gallery': '/assets/gems-aomu.jpg',
-  'zero-gravity': '/assets/lando-front.jpg',
+  'zero-gravity': '/assets/zero-gravity-figure.png',
   'environment-3d': '/assets/editorial-object.jpg',
 };
 
@@ -489,18 +489,16 @@ function drawArtworkScene(
       bg.addColorStop(1, '#deded8');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, artH);
-      // Minimalist stylized floating silhouette + bright crimson sneakers
-      ctx.fillStyle = '#18181b';
-      roundRectPath(ctx, w * 0.44, artH * 0.25, w * 0.12, artH * 0.28, 22);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(w * 0.5, artH * 0.19, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#e11d48';
-      roundRectPath(ctx, w * 0.41, artH * 0.61, 44, 20, 8);
-      ctx.fill();
-      roundRectPath(ctx, w * 0.51, artH * 0.65, 44, 20, 8);
-      ctx.fill();
+      if (loadedMain) {
+        const figH = artH * 0.86;
+        const figW = (loadedMain.naturalWidth / Math.max(loadedMain.naturalHeight, 1)) * figH;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.22)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 18;
+        ctx.drawImage(loadedMain, w * 0.5 - figW * 0.5, artH * 0.06, figW, figH);
+        ctx.restore();
+      }
       const floatPanels = [
         { x: 0.08, y: 0.18, pw: 0.21, ph: 0.28, bg: '#111111', lbl: 'WORLDS 26' },
         { x: 0.71, y: 0.22, pw: 0.21, ph: 0.32, bg: '#dc2626', lbl: 'POPCORN' },

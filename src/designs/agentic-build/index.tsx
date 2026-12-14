@@ -107,14 +107,18 @@ export default function AgenticBuild() {
   useEffect(() => {
     if (!autoBuild) return;
     let rafId = 0;
-    const step = () => {
-      setProgress((prev) => {
-        const next = Math.min(prev + 0.0085, 1);
-        if (next >= 1) {
+    let lastEmit = 0;
+    let cur = progress >= 1 ? 0 : progress;
+    const step = (now: number) => {
+      cur = Math.min(cur + 0.012, 1);
+      if (now - lastEmit >= 40 || cur >= 1) {
+        lastEmit = now;
+        setProgress(cur);
+        if (cur >= 1) {
           setAutoBuild(false);
+          return;
         }
-        return next;
-      });
+      }
       rafId = requestAnimationFrame(step);
     };
     rafId = requestAnimationFrame(step);
@@ -139,9 +143,9 @@ export default function AgenticBuild() {
         </div>
 
         <nav className="hidden items-center gap-8 text-xs text-neutral-400 md:flex">
-          <a href="#hero" className="hover:text-white">Assembly</a>
-          <a href="#systems" className="hover:text-white">Systems</a>
-          <a href="#signal" className="hover:text-white">Contact</a>
+          <button type="button" onClick={() => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Assembly</button>
+          <button type="button" onClick={() => document.getElementById('systems')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Systems</button>
+          <button type="button" onClick={() => document.getElementById('signal')?.scrollIntoView({ behavior: 'smooth' })} className="hover:text-white">Contact</button>
         </nav>
 
         <div className="flex items-center gap-2">
