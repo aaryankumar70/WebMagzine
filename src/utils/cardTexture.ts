@@ -546,101 +546,120 @@ function drawArtworkScene(
     }
 
     case 'ink-paper': {
-      // Warm cotton archival paper base + ruled margin lines
-      ctx.fillStyle = '#f3ede0';
+      // Warm cotton ledger base + double crimson vertical margin rule
+      ctx.fillStyle = '#f2e9d6';
       ctx.fillRect(0, 0, w, artH);
-      ctx.strokeStyle = 'rgba(200, 62, 43, 0.22)';
+      ctx.strokeStyle = 'rgba(184, 51, 36, 0.28)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(116, 0);
-      ctx.lineTo(116, artH);
+      ctx.moveTo(114, 0);
+      ctx.lineTo(114, artH);
+      ctx.moveTo(122, 0);
+      ctx.lineTo(122, artH);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(30, 58, 95, 0.08)';
+
+      ctx.strokeStyle = 'rgba(39, 68, 108, 0.1)';
       ctx.lineWidth = 1;
-      for (let ry = 74; ry < artH; ry += 42) {
+      for (let ry = 70; ry < artH; ry += 38) {
         ctx.beginPath();
         ctx.moveTo(0, ry);
         ctx.lineTo(w, ry);
         ctx.stroke();
       }
 
-      // Torn parchment scrap + 3D crumpled paper polygon shards with soft cast shadows
+      // Pinned torn deckle notepad on right with masking tape + handwritten script
       ctx.save();
-      ctx.shadowColor = 'rgba(21, 20, 18, 0.16)';
-      ctx.shadowBlur = 24;
-      ctx.shadowOffsetY = 14;
-      ctx.fillStyle = '#faf6ee';
+      ctx.translate(w * 0.77, artH * 0.48);
+      ctx.rotate(0.05);
+      ctx.shadowColor = 'rgba(25, 21, 18, 0.18)';
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 12;
+      ctx.fillStyle = '#fcf7ea';
       ctx.beginPath();
-      ctx.moveTo(w * 0.62, 54);
-      ctx.lineTo(w * 0.91, 78);
-      ctx.lineTo(w * 0.88, 224);
-      ctx.lineTo(w * 0.64, 204);
+      ctx.moveTo(-145, -150);
+      ctx.lineTo(145, -150);
+      ctx.lineTo(145, 136);
+      for (let sx = 125; sx >= -145; sx -= 28) {
+        ctx.lineTo(sx, 140 + ((sx * 7) % 12));
+      }
       ctx.closePath();
       ctx.fill();
+      ctx.shadowColor = 'transparent';
+
+      // Tape strip
+      ctx.fillStyle = 'rgba(220, 204, 168, 0.85)';
+      ctx.fillRect(-52, -162, 104, 24);
+
+      ctx.fillStyle = '#b83324';
+      ctx.font = 'italic 26px "Caveat", Georgia, serif';
+      ctx.fillText('Pinned Draft Note', -118, -98);
+      ctx.fillStyle = '#191512';
+      ctx.font = '32px "Caveat", cursive';
+      ctx.fillText('Dear Printer —', -118, -42);
+      ctx.fillText('Pull 40 rag sheets', -118, -2);
+      ctx.fillText('for wet sumi ink.', -118, 38);
       ctx.restore();
 
-      // Crumpled faceted paper ball at lower-right
-      const cx = w * 0.78;
-      const cy = artH * 0.68;
-      const facets: Array<[number[], string]> = [
-        [[cx - 64, cy - 12, cx - 10, cy - 68, cx + 8, cy - 8], '#ede5d4'],
-        [[cx - 10, cy - 68, cx + 56, cy - 38, cx + 8, cy - 8], '#faf7ef'],
-        [[cx + 56, cy - 38, cx + 70, cy + 28, cx + 8, cy - 8], '#dcd2be'],
-        [[cx - 64, cy - 12, cx + 8, cy - 8, cx - 18, cy + 62], '#d2c6b0'],
-        [[cx + 8, cy - 8, cx + 70, cy + 28, cx - 18, cy + 62], '#e6decb'],
+      // Organic jagged torn paper crumbs with contact shadows across desk
+      const crumbSeeds: Array<[number, number, number, string]> = [
+        [w * 0.56, artH * 0.19, 14, '#fcf7ea'],
+        [w * 0.6, artH * 0.27, 9, '#e5d6b7'],
+        [w * 0.49, artH * 0.78, 12, '#f1e5cd'],
+        [w * 0.59, artH * 0.84, 8, '#d4c29e'],
+        [w * 0.91, artH * 0.82, 11, '#fcf7ea'],
+        [w * 0.86, artH * 0.89, 7, '#28221c'],
+        [w * 0.18, artH * 0.86, 10, '#e5d6b7'],
       ];
-      ctx.save();
-      ctx.shadowColor = 'rgba(21, 20, 18, 0.22)';
-      ctx.shadowBlur = 20;
-      ctx.shadowOffsetY = 12;
-      for (const [pts, col] of facets) {
+      for (const [cx, cy, cr, col] of crumbSeeds) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(cx * 0.03);
+        ctx.shadowColor = 'rgba(25, 21, 18, 0.24)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 3;
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.moveTo(pts[0], pts[1]);
-        ctx.lineTo(pts[2], pts[3]);
-        ctx.lineTo(pts[4], pts[5]);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const rr = cr * (i % 2 === 0 ? 1 : 0.68);
+          if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
       }
-      ctx.restore();
 
-      // Calligraphic serif display + animated ink scribble underline + ink droplets
-      ctx.fillStyle = '#151412';
-      ctx.font = 'italic 82px "Instrument Serif", Georgia, serif';
-      ctx.fillText('Unscripted', 148, artH * 0.44);
-      ctx.font = '700 66px "Space Grotesk", sans-serif';
-      ctx.fillText('INK & PAPER', 148, artH * 0.59);
+      // Literary serif + handwritten ink script headline on left sheet
+      ctx.fillStyle = '#191512';
+      ctx.font = 'italic 76px "Cormorant Garamond", "Instrument Serif", Georgia, serif';
+      ctx.fillText('Wet Ink', 148, artH * 0.36);
+      ctx.font = '68px "Cormorant Garamond", "Instrument Serif", Georgia, serif';
+      ctx.fillText('& Paper', 148, artH * 0.5);
 
-      // Expressive ink brush loop & underline
-      ctx.strokeStyle = '#151412';
-      ctx.lineWidth = 4.5;
+      // Calligraphic fountain-pen loop flourish + vermilion ring
+      ctx.strokeStyle = '#b83324';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(274, artH * 0.33, 146, 52, -0.06, 0, Math.PI * 1.9);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#191512';
+      ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(142, artH * 0.63);
-      ctx.bezierCurveTo(280, artH * 0.68, 410, artH * 0.58, 560, artH * 0.64);
+      ctx.moveTo(148, artH * 0.61);
+      ctx.bezierCurveTo(220, artH * 0.56, 280, artH * 0.67, 360, artH * 0.58);
+      ctx.bezierCurveTo(420, artH * 0.51, 465, artH * 0.64, 528, artH * 0.57);
       ctx.stroke();
 
-      // Ink droplets
-      for (const [dx, dy, dr] of [
-        [585, artH * 0.61, 6],
-        [606, artH * 0.58, 3.5],
-        [176, 128, 4.5],
-      ]) {
-        ctx.beginPath();
-        ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Red vermilion press seal stamp
-      ctx.save();
-      ctx.strokeStyle = '#c83e2b';
+      // Crimson Hankō chop seal stamp
+      ctx.strokeStyle = '#b83324';
       ctx.lineWidth = 3;
-      roundRectPath(ctx, 148, artH * 0.72, 134, 42, 6);
-      ctx.stroke();
-      ctx.fillStyle = '#c83e2b';
+      ctx.strokeRect(148, artH * 0.72, 138, 42);
+      ctx.fillStyle = '#b83324';
       ctx.font = '700 18px "JetBrains Mono", monospace';
-      ctx.fillText('SPECIMEN 16', 160, artH * 0.72 + 27);
-      ctx.restore();
+      ctx.fillText('FOLIO № 16', 162, artH * 0.72 + 27);
       break;
     }
 
