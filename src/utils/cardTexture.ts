@@ -545,6 +545,105 @@ function drawArtworkScene(
       break;
     }
 
+    case 'ink-paper': {
+      // Warm cotton archival paper base + ruled margin lines
+      ctx.fillStyle = '#f3ede0';
+      ctx.fillRect(0, 0, w, artH);
+      ctx.strokeStyle = 'rgba(200, 62, 43, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(116, 0);
+      ctx.lineTo(116, artH);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(30, 58, 95, 0.08)';
+      ctx.lineWidth = 1;
+      for (let ry = 74; ry < artH; ry += 42) {
+        ctx.beginPath();
+        ctx.moveTo(0, ry);
+        ctx.lineTo(w, ry);
+        ctx.stroke();
+      }
+
+      // Torn parchment scrap + 3D crumpled paper polygon shards with soft cast shadows
+      ctx.save();
+      ctx.shadowColor = 'rgba(21, 20, 18, 0.16)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 14;
+      ctx.fillStyle = '#faf6ee';
+      ctx.beginPath();
+      ctx.moveTo(w * 0.62, 54);
+      ctx.lineTo(w * 0.91, 78);
+      ctx.lineTo(w * 0.88, 224);
+      ctx.lineTo(w * 0.64, 204);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Crumpled faceted paper ball at lower-right
+      const cx = w * 0.78;
+      const cy = artH * 0.68;
+      const facets: Array<[number[], string]> = [
+        [[cx - 64, cy - 12, cx - 10, cy - 68, cx + 8, cy - 8], '#ede5d4'],
+        [[cx - 10, cy - 68, cx + 56, cy - 38, cx + 8, cy - 8], '#faf7ef'],
+        [[cx + 56, cy - 38, cx + 70, cy + 28, cx + 8, cy - 8], '#dcd2be'],
+        [[cx - 64, cy - 12, cx + 8, cy - 8, cx - 18, cy + 62], '#d2c6b0'],
+        [[cx + 8, cy - 8, cx + 70, cy + 28, cx - 18, cy + 62], '#e6decb'],
+      ];
+      ctx.save();
+      ctx.shadowColor = 'rgba(21, 20, 18, 0.22)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 12;
+      for (const [pts, col] of facets) {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(pts[0], pts[1]);
+        ctx.lineTo(pts[2], pts[3]);
+        ctx.lineTo(pts[4], pts[5]);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Calligraphic serif display + animated ink scribble underline + ink droplets
+      ctx.fillStyle = '#151412';
+      ctx.font = 'italic 82px "Instrument Serif", Georgia, serif';
+      ctx.fillText('Unscripted', 148, artH * 0.44);
+      ctx.font = '700 66px "Space Grotesk", sans-serif';
+      ctx.fillText('INK & PAPER', 148, artH * 0.59);
+
+      // Expressive ink brush loop & underline
+      ctx.strokeStyle = '#151412';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(142, artH * 0.63);
+      ctx.bezierCurveTo(280, artH * 0.68, 410, artH * 0.58, 560, artH * 0.64);
+      ctx.stroke();
+
+      // Ink droplets
+      for (const [dx, dy, dr] of [
+        [585, artH * 0.61, 6],
+        [606, artH * 0.58, 3.5],
+        [176, 128, 4.5],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Red vermilion press seal stamp
+      ctx.save();
+      ctx.strokeStyle = '#c83e2b';
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, 148, artH * 0.72, 134, 42, 6);
+      ctx.stroke();
+      ctx.fillStyle = '#c83e2b';
+      ctx.font = '700 18px "JetBrains Mono", monospace';
+      ctx.fillText('SPECIMEN 16', 160, artH * 0.72 + 27);
+      ctx.restore();
+      break;
+    }
+
     default: {
       ctx.fillStyle = design.cardBg;
       ctx.fillRect(0, 0, w, artH);

@@ -22,6 +22,7 @@ export type PreviewMotif =
   | 'infinite-gallery'
   | 'zero-gravity'
   | 'environment-3d'
+  | 'ink-paper'
   | 'editorial-default';
 
 export interface DesignSourceFile {
