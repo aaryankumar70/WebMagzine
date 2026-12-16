@@ -18,6 +18,35 @@ function loadCachedImage(src: string): Promise<HTMLImageElement> {
   return cached;
 }
 
+const etchingCanvasCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+
+function getTransparentInkEtching(img: HTMLImageElement): HTMLCanvasElement {
+  const cached = etchingCanvasCache.get(img);
+  if (cached) return cached;
+
+  const w = 480;
+  const h = 480;
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext('2d')!;
+  octx.drawImage(img, 0, 0, w, h);
+
+  const imgData = octx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+    const alpha = Math.max(0, Math.min(255, Math.round((238 - lum) * 1.45)));
+    d[i] = 32;
+    d[i + 1] = 22;
+    d[i + 2] = 15;
+    d[i + 3] = alpha;
+  }
+  octx.putImageData(imgData, 0, 0);
+  etchingCanvasCache.set(img, off);
+  return off;
+}
+
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -76,6 +105,7 @@ const MOTIF_IMAGES: Partial<Record<PreviewMotif, string>> = {
   'infinite-gallery': '/assets/gems-aomu.jpg',
   'zero-gravity': '/assets/zero-gravity-figure.png',
   'environment-3d': '/assets/editorial-object.jpg',
+  'ink-paper': '/assets/parchment-grain.jpg',
 };
 
 function drawArtworkScene(
@@ -546,10 +576,41 @@ function drawArtworkScene(
     }
 
     case 'ink-paper': {
-      // Warm cotton ledger base + double crimson vertical margin rule
-      ctx.fillStyle = '#f2e9d6';
+      // Dark walnut desk surround + torn aged honey parchment sheet
+      ctx.fillStyle = '#1e150e';
       ctx.fillRect(0, 0, w, artH);
-      ctx.strokeStyle = 'rgba(184, 51, 36, 0.28)';
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 24;
+      ctx.beginPath();
+      ctx.moveTo(28, 22);
+      for (let tx = 60; tx <= w - 32; tx += 36) {
+        ctx.lineTo(tx, 18 + Math.sin(tx * 0.14) * 6);
+      }
+      ctx.lineTo(w - 28, 24);
+      ctx.lineTo(w - 28, artH - 22);
+      for (let tx = w - 60; tx >= 32; tx -= 36) {
+        ctx.lineTo(tx, artH - 20 + Math.cos(tx * 0.13) * 6);
+      }
+      ctx.lineTo(28, artH - 24);
+      ctx.closePath();
+      ctx.clip();
+
+      if (loadedMain) {
+        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
+        ctx.fillStyle = 'rgba(246, 232, 200, 0.25)';
+        ctx.fillRect(0, 0, w, artH);
+      } else {
+        const pg = ctx.createRadialGradient(w * 0.45, artH * 0.45, 40, w * 0.5, artH * 0.5, w * 0.65);
+        pg.addColorStop(0, '#f4e4c2');
+        pg.addColorStop(1, '#d1ad79');
+        ctx.fillStyle = pg;
+        ctx.fillRect(0, 0, w, artH);
+      }
+
+      // Faint double sepia rubric vertical margin + horizontal guide rules
+      ctx.strokeStyle = 'rgba(143, 36, 25, 0.24)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(114, 0);
@@ -558,65 +619,38 @@ function drawArtworkScene(
       ctx.lineTo(122, artH);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(39, 68, 108, 0.1)';
+      ctx.strokeStyle = 'rgba(108, 72, 34, 0.14)';
       ctx.lineWidth = 1;
-      for (let ry = 70; ry < artH; ry += 38) {
+      for (let ry = 76; ry < artH; ry += 38) {
         ctx.beginPath();
         ctx.moveTo(0, ry);
         ctx.lineTo(w, ry);
         ctx.stroke();
       }
 
-      // Pinned torn deckle notepad on right with masking tape + handwritten script
-      ctx.save();
-      ctx.translate(w * 0.77, artH * 0.48);
-      ctx.rotate(0.05);
-      ctx.shadowColor = 'rgba(25, 21, 18, 0.18)';
-      ctx.shadowBlur = 22;
-      ctx.shadowOffsetY = 12;
-      ctx.fillStyle = '#fcf7ea';
-      ctx.beginPath();
-      ctx.moveTo(-145, -150);
-      ctx.lineTo(145, -150);
-      ctx.lineTo(145, 136);
-      for (let sx = 125; sx >= -145; sx -= 28) {
-        ctx.lineTo(sx, 140 + ((sx * 7) % 12));
+      // Copperplate quill & glass inkwell extracted cleanly to transparent ink strokes on parchment
+      if (loadedAlt) {
+        ctx.save();
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(getTransparentInkEtching(loadedAlt), w * 0.52, artH * 0.08, artH * 0.78, artH * 0.78);
+        ctx.restore();
       }
-      ctx.closePath();
-      ctx.fill();
-      ctx.shadowColor = 'transparent';
 
-      // Tape strip
-      ctx.fillStyle = 'rgba(220, 204, 168, 0.85)';
-      ctx.fillRect(-52, -162, 104, 24);
-
-      ctx.fillStyle = '#b83324';
-      ctx.font = 'italic 26px "Caveat", Georgia, serif';
-      ctx.fillText('Pinned Draft Note', -118, -98);
-      ctx.fillStyle = '#191512';
-      ctx.font = '32px "Caveat", cursive';
-      ctx.fillText('Dear Printer —', -118, -42);
-      ctx.fillText('Pull 40 rag sheets', -118, -2);
-      ctx.fillText('for wet sumi ink.', -118, 38);
-      ctx.restore();
-
-      // Organic jagged torn paper crumbs with contact shadows across desk
+      // Scattered torn parchment crumbs resting flat with contact shadows
       const crumbSeeds: Array<[number, number, number, string]> = [
-        [w * 0.56, artH * 0.19, 14, '#fcf7ea'],
-        [w * 0.6, artH * 0.27, 9, '#e5d6b7'],
-        [w * 0.49, artH * 0.78, 12, '#f1e5cd'],
-        [w * 0.59, artH * 0.84, 8, '#d4c29e'],
-        [w * 0.91, artH * 0.82, 11, '#fcf7ea'],
-        [w * 0.86, artH * 0.89, 7, '#28221c'],
-        [w * 0.18, artH * 0.86, 10, '#e5d6b7'],
+        [w * 0.48, artH * 0.2, 13, '#f5e7c4'],
+        [w * 0.54, artH * 0.8, 11, '#e1c38f'],
+        [w * 0.91, artH * 0.84, 10, '#f5e7c4'],
+        [w * 0.86, artH * 0.88, 6.5, '#362519'],
+        [w * 0.17, artH * 0.87, 9, '#d6b47e'],
       ];
       for (const [cx, cy, cr, col] of crumbSeeds) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(cx * 0.03);
-        ctx.shadowColor = 'rgba(25, 21, 18, 0.24)';
-        ctx.shadowBlur = 5;
-        ctx.shadowOffsetY = 3;
+        ctx.shadowColor = 'rgba(22, 14, 7, 0.28)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 2.5;
         ctx.fillStyle = col;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
@@ -630,36 +664,36 @@ function drawArtworkScene(
         ctx.restore();
       }
 
-      // Literary serif + handwritten ink script headline on left sheet
-      ctx.fillStyle = '#191512';
-      ctx.font = 'italic 76px "Cormorant Garamond", "Instrument Serif", Georgia, serif';
+      // Antique letterpress headline + ink scribble strokes
+      ctx.fillStyle = '#20160f';
+      ctx.font = 'italic 76px "IM Fell English", "Cormorant Garamond", Georgia, serif';
       ctx.fillText('Wet Ink', 148, artH * 0.36);
-      ctx.font = '68px "Cormorant Garamond", "Instrument Serif", Georgia, serif';
-      ctx.fillText('& Paper', 148, artH * 0.5);
+      ctx.font = '64px "IM Fell English", "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('& Parchment', 148, artH * 0.51);
 
-      // Calligraphic fountain-pen loop flourish + vermilion ring
-      ctx.strokeStyle = '#b83324';
+      ctx.strokeStyle = '#8f2419';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.ellipse(274, artH * 0.33, 146, 52, -0.06, 0, Math.PI * 1.9);
+      ctx.ellipse(268, artH * 0.32, 142, 52, -0.06, 0, Math.PI * 1.9);
       ctx.stroke();
 
-      ctx.strokeStyle = '#191512';
+      ctx.strokeStyle = '#20160f';
       ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(148, artH * 0.61);
       ctx.bezierCurveTo(220, artH * 0.56, 280, artH * 0.67, 360, artH * 0.58);
-      ctx.bezierCurveTo(420, artH * 0.51, 465, artH * 0.64, 528, artH * 0.57);
+      ctx.bezierCurveTo(420, artH * 0.51, 465, artH * 0.64, 524, artH * 0.57);
       ctx.stroke();
 
-      // Crimson Hankō chop seal stamp
-      ctx.strokeStyle = '#b83324';
+      // Cinnabar folio seal
+      ctx.strokeStyle = '#8f2419';
       ctx.lineWidth = 3;
-      ctx.strokeRect(148, artH * 0.72, 138, 42);
-      ctx.fillStyle = '#b83324';
+      ctx.strokeRect(148, artH * 0.72, 146, 42);
+      ctx.fillStyle = '#8f2419';
       ctx.font = '700 18px "JetBrains Mono", monospace';
-      ctx.fillText('FOLIO № 16', 162, artH * 0.72 + 27);
+      ctx.fillText('FOLIO № XVI', 158, artH * 0.72 + 27);
+      ctx.restore();
       break;
     }
 
@@ -744,7 +778,11 @@ export function createDesignCardTexture(
   const primarySrc = MOTIF_IMAGES[design.previewMotif];
   if (primarySrc) {
     const altSrc =
-      design.previewMotif === 'liquid-split' ? '/assets/lando-back.jpg' : undefined;
+      design.previewMotif === 'liquid-split'
+        ? '/assets/lando-back.jpg'
+        : design.previewMotif === 'ink-paper'
+          ? '/assets/quill-inkwell-etching.jpg'
+          : undefined;
 
     Promise.all([
       loadCachedImage(primarySrc),
