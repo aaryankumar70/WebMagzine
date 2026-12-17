@@ -18,35 +18,6 @@ function loadCachedImage(src: string): Promise<HTMLImageElement> {
   return cached;
 }
 
-const etchingCanvasCache = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
-
-function getTransparentInkEtching(img: HTMLImageElement): HTMLCanvasElement {
-  const cached = etchingCanvasCache.get(img);
-  if (cached) return cached;
-
-  const w = 480;
-  const h = 480;
-  const off = document.createElement('canvas');
-  off.width = w;
-  off.height = h;
-  const octx = off.getContext('2d')!;
-  octx.drawImage(img, 0, 0, w, h);
-
-  const imgData = octx.getImageData(0, 0, w, h);
-  const d = imgData.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
-    const alpha = Math.max(0, Math.min(255, Math.round((238 - lum) * 1.45)));
-    d[i] = 32;
-    d[i + 1] = 22;
-    d[i + 2] = 15;
-    d[i + 3] = alpha;
-  }
-  octx.putImageData(imgData, 0, 0);
-  etchingCanvasCache.set(img, off);
-  return off;
-}
-
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -576,86 +547,125 @@ function drawArtworkScene(
     }
 
     case 'ink-paper': {
-      // Dark walnut desk surround + torn aged honey parchment sheet
-      ctx.fillStyle = '#1e150e';
+      // Matte worktable frame + multi-sheet stacked cotton & parchment paper broadsheet
+      ctx.fillStyle = '#1c1712';
       ctx.fillRect(0, 0, w, artH);
 
+      // Angled sub-sheet peeking underneath
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.6)';
-      ctx.shadowBlur = 24;
+      ctx.translate(w * 0.5, artH * 0.5);
+      ctx.rotate(-0.012);
+      ctx.fillStyle = '#dfd0b3';
+      ctx.fillRect(-w * 0.46, -artH * 0.44, w * 0.92, artH * 0.88);
+      ctx.restore();
+
+      // Primary jagged torn sheet
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 22;
       ctx.beginPath();
-      ctx.moveTo(28, 22);
-      for (let tx = 60; tx <= w - 32; tx += 36) {
-        ctx.lineTo(tx, 18 + Math.sin(tx * 0.14) * 6);
+      ctx.moveTo(32, 22);
+      for (let tx = 56; tx <= w - 36; tx += 22) {
+        ctx.lineTo(tx, 20 + Math.sin(tx * 0.25) * 4.5 + Math.cos(tx * 0.6) * 2);
       }
-      ctx.lineTo(w - 28, 24);
-      ctx.lineTo(w - 28, artH - 22);
-      for (let tx = w - 60; tx >= 32; tx -= 36) {
-        ctx.lineTo(tx, artH - 20 + Math.cos(tx * 0.13) * 6);
+      ctx.lineTo(w - 32, 24);
+      ctx.lineTo(w - 32, artH - 22);
+      for (let tx = w - 56; tx >= 36; tx -= 22) {
+        ctx.lineTo(tx, artH - 20 + Math.cos(tx * 0.22) * 4.5 + Math.sin(tx * 0.7) * 2);
       }
-      ctx.lineTo(28, artH - 24);
+      ctx.lineTo(32, artH - 24);
       ctx.closePath();
       ctx.clip();
 
+      ctx.fillStyle = '#f2ead8';
+      ctx.fillRect(0, 0, w, artH);
       if (loadedMain) {
-        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
-        ctx.fillStyle = 'rgba(246, 232, 200, 0.25)';
-        ctx.fillRect(0, 0, w, artH);
-      } else {
-        const pg = ctx.createRadialGradient(w * 0.45, artH * 0.45, 40, w * 0.5, artH * 0.5, w * 0.65);
-        pg.addColorStop(0, '#f4e4c2');
-        pg.addColorStop(1, '#d1ad79');
-        ctx.fillStyle = pg;
-        ctx.fillRect(0, 0, w, artH);
-      }
-
-      // Faint double sepia rubric vertical margin + horizontal guide rules
-      ctx.strokeStyle = 'rgba(143, 36, 25, 0.24)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(114, 0);
-      ctx.lineTo(114, artH);
-      ctx.moveTo(122, 0);
-      ctx.lineTo(122, artH);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(108, 72, 34, 0.14)';
-      ctx.lineWidth = 1;
-      for (let ry = 76; ry < artH; ry += 38) {
-        ctx.beginPath();
-        ctx.moveTo(0, ry);
-        ctx.lineTo(w, ry);
-        ctx.stroke();
-      }
-
-      // Copperplate quill & glass inkwell extracted cleanly to transparent ink strokes on parchment
-      if (loadedAlt) {
         ctx.save();
-        ctx.globalAlpha = 0.9;
-        ctx.drawImage(getTransparentInkEtching(loadedAlt), w * 0.52, artH * 0.08, artH * 0.78, artH * 0.78);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalAlpha = 0.46;
+        drawImageCover(ctx, loadedMain, 0, 0, w, artH);
         ctx.restore();
       }
 
-      // Scattered torn parchment crumbs resting flat with contact shadows
+      // Subtle center press fold crease highlight + shadow
+      const foldGrad = ctx.createLinearGradient(w * 0.49, 0, w * 0.51, 0);
+      foldGrad.addColorStop(0, 'rgba(255,255,255,0)');
+      foldGrad.addColorStop(0.45, 'rgba(255,255,255,0.42)');
+      foldGrad.addColorStop(0.55, 'rgba(72,52,28,0.12)');
+      foldGrad.addColorStop(1, 'rgba(72,52,28,0)');
+      ctx.fillStyle = foldGrad;
+      ctx.fillRect(w * 0.49, 0, w * 0.02, artH);
+
+      // Right stacked cotton specimen swatch card with masking tape + printed ink brush stroke
+      ctx.save();
+      ctx.translate(w * 0.75, artH * 0.5);
+      ctx.rotate(0.035);
+      ctx.shadowColor = 'rgba(24, 16, 8, 0.24)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 12;
+      ctx.fillStyle = '#f7f1e3';
+      ctx.beginPath();
+      ctx.moveTo(-148, -162);
+      ctx.lineTo(148, -162);
+      ctx.lineTo(148, 150);
+      for (let sx = 132; sx >= -148; sx -= 18) {
+        ctx.lineTo(sx, 152 + Math.sin(sx * 0.35) * 4);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(74, 55, 35, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Translucent masking tape strip
+      ctx.fillStyle = 'rgba(214, 194, 152, 0.82)';
+      ctx.fillRect(-52, -174, 104, 24);
+
+      ctx.fillStyle = '#8d261a';
+      ctx.font = '700 14px "JetBrains Mono", monospace';
+      ctx.fillText('SHEET 01 // RAG 300', -120, -112);
+      ctx.fillStyle = '#1c1611';
+      ctx.font = '32px "IM Fell English", Georgia, serif';
+      ctx.fillText('Cold-Pressed Cotton', -120, -64);
+
+      // Ink brushstroke box
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillRect(-120, -24, 240, 74);
+      ctx.strokeStyle = '#1c1611';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-102, 24);
+      ctx.bezierCurveTo(-54, -4, -12, 34, 26, 8);
+      ctx.bezierCurveTo(58, -12, 82, 24, 102, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = '#6d563c';
+      ctx.font = '600 13px "JetBrains Mono", monospace';
+      ctx.fillText('300 GSM · FOUR-EDGE TEAR', -120, 102);
+      ctx.restore();
+
+      // Organic torn cotton paper crumbs casting natural contact shadows
       const crumbSeeds: Array<[number, number, number, string]> = [
-        [w * 0.48, artH * 0.2, 13, '#f5e7c4'],
-        [w * 0.54, artH * 0.8, 11, '#e1c38f'],
-        [w * 0.91, artH * 0.84, 10, '#f5e7c4'],
-        [w * 0.86, artH * 0.88, 6.5, '#362519'],
-        [w * 0.17, artH * 0.87, 9, '#d6b47e'],
+        [w * 0.5, artH * 0.18, 12, '#faf5ea'],
+        [w * 0.54, artH * 0.25, 8, '#e5d5b4'],
+        [w * 0.53, artH * 0.82, 11, '#f2e6ce'],
+        [w * 0.91, artH * 0.86, 10, '#faf5ea'],
+        [w * 0.14, artH * 0.86, 9, '#e5d5b4'],
       ];
       for (const [cx, cy, cr, col] of crumbSeeds) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(cx * 0.03);
-        ctx.shadowColor = 'rgba(22, 14, 7, 0.28)';
+        ctx.shadowColor = 'rgba(28, 20, 10, 0.24)';
         ctx.shadowBlur = 4;
         ctx.shadowOffsetY = 2.5;
         ctx.fillStyle = col;
         ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          const rr = cr * (i % 2 === 0 ? 1 : 0.68);
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const rr = cr * (i % 2 === 0 ? 1.05 : 0.72);
           if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
           else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
         }
@@ -664,35 +674,35 @@ function drawArtworkScene(
         ctx.restore();
       }
 
-      // Antique letterpress headline + ink scribble strokes
-      ctx.fillStyle = '#20160f';
-      ctx.font = 'italic 76px "IM Fell English", "Cormorant Garamond", Georgia, serif';
-      ctx.fillText('Wet Ink', 148, artH * 0.36);
-      ctx.font = '64px "IM Fell English", "Cormorant Garamond", Georgia, serif';
-      ctx.fillText('& Parchment', 148, artH * 0.51);
+      // Crisp left display copy with printed ink circle & dry scribble underline
+      ctx.fillStyle = '#1c1611';
+      ctx.font = '72px "IM Fell English", Georgia, serif';
+      ctx.fillText('Torn Rag', 96, artH * 0.36);
+      ctx.fillStyle = '#8d261a';
+      ctx.font = 'italic 68px "IM Fell English", Georgia, serif';
+      ctx.fillText('& Ink Paper', 96, artH * 0.51);
 
-      ctx.strokeStyle = '#8f2419';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#8d261a';
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
-      ctx.ellipse(268, artH * 0.32, 142, 52, -0.06, 0, Math.PI * 1.9);
+      ctx.ellipse(230, artH * 0.48, 152, 48, -0.04, 0, Math.PI * 1.92);
       ctx.stroke();
 
-      ctx.strokeStyle = '#20160f';
+      ctx.strokeStyle = '#1c1611';
       ctx.lineWidth = 3.8;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(148, artH * 0.61);
-      ctx.bezierCurveTo(220, artH * 0.56, 280, artH * 0.67, 360, artH * 0.58);
-      ctx.bezierCurveTo(420, artH * 0.51, 465, artH * 0.64, 524, artH * 0.57);
+      ctx.moveTo(96, artH * 0.62);
+      ctx.bezierCurveTo(185, artH * 0.58, 255, artH * 0.66, 395, artH * 0.6);
       ctx.stroke();
 
-      // Cinnabar folio seal
-      ctx.strokeStyle = '#8f2419';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(148, artH * 0.72, 146, 42);
-      ctx.fillStyle = '#8f2419';
-      ctx.font = '700 18px "JetBrains Mono", monospace';
-      ctx.fillText('FOLIO № XVI', 158, artH * 0.72 + 27);
+      // Archival stamp seal
+      ctx.strokeStyle = '#8d261a';
+      ctx.lineWidth = 2.8;
+      ctx.strokeRect(96, artH * 0.73, 148, 40);
+      ctx.fillStyle = '#8d261a';
+      ctx.font = '700 17px "JetBrains Mono", monospace';
+      ctx.fillText('FOLIO № 16', 112, artH * 0.73 + 26);
       ctx.restore();
       break;
     }
@@ -778,11 +788,7 @@ export function createDesignCardTexture(
   const primarySrc = MOTIF_IMAGES[design.previewMotif];
   if (primarySrc) {
     const altSrc =
-      design.previewMotif === 'liquid-split'
-        ? '/assets/lando-back.jpg'
-        : design.previewMotif === 'ink-paper'
-          ? '/assets/quill-inkwell-etching.jpg'
-          : undefined;
+      design.previewMotif === 'liquid-split' ? '/assets/lando-back.jpg' : undefined;
 
     Promise.all([
       loadCachedImage(primarySrc),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Eraser, Feather, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Layers, Sparkles } from 'lucide-react';
 import { useLenis } from '../../hooks/useLenis';
 
 interface PaperStock {
@@ -12,91 +12,121 @@ interface PaperStock {
   price: number;
   swatch: string;
   fleckColor: string;
-  absorbency: string;
-  dryTime: string;
-  handNote: string;
+  finish: string;
+  ph: string;
+  tagline: string;
   body: string;
 }
 
 const PAPER_STOCKS: PaperStock[] = [
   {
-    id: 'calfskin-vellum',
-    code: 'FOLIO № I',
-    name: 'Prepared Vellum Sheet',
-    origin: 'Amalfi Vatworks',
-    group: 'COTTON',
-    weight: '140 gsm',
-    price: 52,
-    swatch: '#f3e3bf',
-    fleckColor: '#9e7a48',
-    absorbency: 'Warm capillary draw',
-    dryTime: '1.8s wet-nib',
-    handNote: 'Velvety tooth for hairline quills',
-    body: 'Pumice-finished parchment skin burnished with chalk & gum tragacanth so liquid iron-gall ink bites sharply without feathering.',
-  },
-  {
-    id: 'deckle-cotton',
-    code: 'FOLIO № II',
-    name: 'Pressed Rag Parchment',
-    origin: 'Vosges Studio Mill',
+    id: 'cotton-deckle',
+    code: 'SPEC № 01',
+    name: 'Amalfi Deckle Cotton',
+    origin: 'Amalfi Vatworks, Campania',
     group: 'COTTON',
     weight: '300 gsm',
+    price: 54,
+    swatch: '#f6efe0',
+    fleckColor: '#c3ae87',
+    finish: 'Cold-Pressed Tooth',
+    ph: 'Acid-Free 7.2',
+    tagline: 'Four-side feather deckle edge & deep cotton grain',
+    body: 'Cylinder-mould pure cotton linter sheet dried between wool felts for organic surface tooth, sharp fold memory, and clean dry-ink absorption.',
+  },
+  {
+    id: 'parchment-vellum',
+    code: 'SPEC № 02',
+    name: 'Translucent Rag Parchment',
+    origin: 'Vosges Studio Mill',
+    group: 'COTTON',
+    weight: '140 gsm',
     price: 68,
-    swatch: '#e8d0a3',
-    fleckColor: '#835e34',
-    absorbency: 'Deep deckle sizing',
-    dryTime: '2.5s ink pool',
-    handNote: 'Holds rich oak-gall pooling',
-    body: 'Cylinder-mould pure cotton stock walnut-toned and textured to cradle heavy pooling strokes, wet crosshatching, and torn deckle rims.',
+    swatch: '#ead6b3',
+    fleckColor: '#a38252',
+    finish: 'Pumice Matte Patina',
+    ph: 'Buffered Archival',
+    tagline: 'Warm honey parchment skin with delicate marbling',
+    body: 'Finely burnished parchment sheet yielding subtle amber luminosity toward its torn edges, suited to stacked editorial overlays and broadsheets.',
   },
   {
-    id: 'oak-gall-ink',
-    code: 'FOLIO № III',
-    name: 'Oak-Gall & Soot Ink',
-    origin: 'Kyoto · Florence Atelier',
+    id: 'carbon-ink-stock',
+    code: 'SPEC № 03',
+    name: 'Soot Ink Print Board',
+    origin: 'Kyoto · Nara Foundry',
     group: 'INK & PULP',
-    weight: '60 ml',
-    price: 44,
-    swatch: '#261a12',
-    fleckColor: '#6f5136',
-    absorbency: 'Dense oxidation',
-    dryTime: '3.2s sepia cure',
-    handNote: 'Darkens into warm soot on parchment',
-    body: 'Fermented Aleppo gallnut tannin steeped with pine soot and gum arabic — lays wet amber-black and oxidizes permanently into paper fiber.',
+    weight: '340 gsm',
+    price: 46,
+    swatch: '#231e19',
+    fleckColor: '#5c5247',
+    finish: 'Raw Matte Carbon',
+    ph: 'Lampblack Tinted',
+    tagline: 'Pigment-dyed heavy sheet with raw slate tooth',
+    body: 'Dense pulp-dyed charcoal paper milled with pine soot pigment for stark mineral blackness, tactile contrast, and clean blind debossing.',
   },
   {
-    id: 'crumb-oat-pulp',
-    code: 'FOLIO № IV',
-    name: 'Deckle Crumb Board',
+    id: 'crumb-oat-board',
+    code: 'SPEC № 04',
+    name: 'Crumb Oat Offcut Board',
     origin: 'Montreal Bindery',
     group: 'INK & PULP',
-    weight: '360 gsm',
-    price: 56,
-    swatch: '#dec293',
-    fleckColor: '#6a4b2b',
-    absorbency: 'Raw uncoated grain',
-    dryTime: '1.2s absorb',
-    handNote: 'Pressed with live trimmings & crumbs',
-    body: 'Heavy studio offcut board retaining raw shaved parchment crumbs, coarse bast inclusions, and sun-tanned fibrous margins.',
+    weight: '380 gsm',
+    price: 58,
+    swatch: '#e1d1b2',
+    fleckColor: '#8d7552',
+    finish: 'Embedded Crumb Grain',
+    ph: 'Recycled Bast 100%',
+    tagline: 'Pressed trimmings retaining visible paper crumbs & fibers',
+    body: 'Uncoated archival studio offcut board compounded from torn workshop trimmings, oat husk speckles, and natural deckle shavings.',
   },
 ];
 
-const INKS = [
-  { id: 'oakgall', label: 'Oak-Gall Black', hex: '#20160f', rgba: 'rgba(32, 22, 15, 0.88)' },
-  { id: 'walnut', label: 'Walnut Sepia', hex: '#5c361a', rgba: 'rgba(92, 54, 26, 0.86)' },
-  { id: 'cinnabar', label: 'Cinnabar Seal', hex: '#8f2419', rgba: 'rgba(143, 36, 25, 0.88)' },
-] as const;
-
-const EDITIONS = [
-  { id: 'scroll', label: 'Wax-Sealed Parchment Scroll', spec: '16 torn deckle sheets · twine wrap', price: '$52' },
-  { id: 'crumb-folio', label: 'Hand-Torn Crumb Folio', spec: 'Burnished rag + oak-gall phial', price: '$98' },
-  { id: 'nib-chest', label: "Scribe's Quill & Inkwell Kit", spec: 'Goose quill nib + glass inkwell', price: '$320' },
+const HERO_DECK_SHEETS = [
+  {
+    id: 'sheet-01',
+    code: 'SHEET 01 // RAG 300',
+    title: 'Cold-Pressed Cotton Stock',
+    origin: 'Amalfi Vatworks · Mold-Made',
+    bg: '#f7f1e3',
+    grainOpacity: 0.45,
+    tapeTone: 'rgba(214, 194, 152, 0.8)',
+    specA: '300 gsm',
+    specB: 'Four-Edge Tear',
+    excerpt: 'Crisp fibrous tooth pressed between woven wool blankets for zero glare and matte charcoal ink clarity.',
+    inkBrushColor: '#1b1612',
+  },
+  {
+    id: 'sheet-02',
+    code: 'SHEET 02 // PARCHMENT',
+    title: 'Burnished Honey Vellum',
+    origin: 'Vosges Paper Mill · Aged Vat',
+    bg: '#ecdbb9',
+    grainOpacity: 0.65,
+    tapeTone: 'rgba(196, 166, 114, 0.82)',
+    specA: '140 gsm',
+    specB: 'Semi-Translucent',
+    excerpt: 'Sun-warmed parchment with delicate dappled mineral clouds and light-catching torn cotton edges.',
+    inkBrushColor: '#8d261a',
+  },
+  {
+    id: 'sheet-03',
+    code: 'SHEET 03 // CRUMB PULP',
+    title: 'Trimmed Mill Offcut Board',
+    origin: 'Montreal Bindery · Studio',
+    bg: '#e2d2b3',
+    grainOpacity: 0.55,
+    tapeTone: 'rgba(182, 154, 106, 0.78)',
+    specA: '380 gsm',
+    specB: 'Flecked Inclusions',
+    excerpt: 'Raw heavyweight backing board layered with genuine torn trim crumbs, coarse pulp strands, and blind score lines.',
+    inkBrushColor: '#1b1612',
+  },
 ];
 
-const NOTE_PROMPTS = [
-  'Dear Printer —\nLay forty vellum sheets in warm tea wash.\nMind the fresh oak-gall ink near the torn deckle margin.',
-  'Scribe Note XVI —\nDraw softly with the goose quill; watch loose paper crumbs drift clear across the parchment.',
-  'Atelier Ledger —\nEvery lasting type begins scribbled by wet hand before any foundry cuts metal.',
+const EDITIONS = [
+  { id: 'swatch-pack', label: 'Deckle Parchment Swatch Pack', spec: '18 cut & torn cotton sheets', price: '$54' },
+  { id: 'crumb-box', label: 'Offcut & Crumb Archive Box', spec: 'Heavy board + loose fiber samples', price: '$98' },
+  { id: 'press-folio', label: 'Custom Broadsheet Mill Run', spec: '50 scored & deckled broadsheets', price: '$320' },
 ];
 
 interface PaperCrumb {
@@ -108,9 +138,8 @@ interface PaperCrumb {
   angVel: number;
   scale: number;
   fill: string;
-  shade: string;
+  edge: string;
   points: Array<[number, number]>;
-  isSliver: boolean;
 }
 
 interface TornScrapSprite {
@@ -123,87 +152,100 @@ interface TornScrapSprite {
   angVel: number;
 }
 
-function buildCrumbPolygon(isSliver: boolean): Array<[number, number]> {
+function buildFibrousCrumbPolygon(isSliver: boolean): Array<[number, number]> {
   if (isSliver) {
     return [
-      [-10, -2],
-      [-2, -3.5],
-      [7, -1.5],
-      [11, 1.2],
-      [4, 3.2],
-      [-6, 2.2],
+      [-11, -1.8],
+      [-4, -3.2],
+      [3, -2.1],
+      [10, -0.6],
+      [8, 2.4],
+      [1, 3.1],
+      [-7, 2.2],
+      [-10, 0.5],
     ];
   }
-  const verts = 6 + Math.floor(Math.random() * 3);
+  // High-vertex jittered organic fiber outline instead of faceted low-poly hexagons
+  const verts = 10;
   const pts: Array<[number, number]> = [];
   for (let i = 0; i < verts; i++) {
     const a = (i / verts) * Math.PI * 2;
-    const r = 3.2 + Math.random() * 4.5;
+    const wobble = i % 2 === 0 ? 1.08 : 0.72;
+    const r = (3.4 + Math.random() * 3.8) * wobble;
     pts.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
   return pts;
 }
 
-function createScrapOffscreen(label: string, sub: string, hasRedStamp: boolean): HTMLCanvasElement {
+function createScrapOffscreen(code: string, title: string, accentRed: boolean): HTMLCanvasElement {
   const c = document.createElement('canvas');
-  c.width = 160;
-  c.height = 118;
+  c.width = 166;
+  c.height = 122;
   const ctx = c.getContext('2d')!;
 
   ctx.save();
+  // Fractal-like irregular torn paper border
   ctx.beginPath();
   ctx.moveTo(14, 14);
-  for (let x = 22; x <= 146; x += 14) {
-    ctx.lineTo(x, 12 + Math.sin(x * 0.6) * 2.5);
+  for (let x = 20; x <= 152; x += 6) {
+    const n = Math.sin(x * 0.7) * 2.2 + Math.cos(x * 1.9) * 1.3;
+    ctx.lineTo(x, 12 + n);
   }
-  for (let y = 20; y <= 102; y += 12) {
-    ctx.lineTo(146 + Math.cos(y * 0.7) * 3, y);
+  for (let y = 18; y <= 106; y += 6) {
+    const n = Math.cos(y * 0.8) * 2.4 + Math.sin(y * 1.7) * 1.4;
+    ctx.lineTo(152 + n, y);
   }
-  for (let x = 140; x >= 14; x -= 13) {
-    ctx.lineTo(x, 104 + Math.cos(x * 0.5) * 3.5);
+  for (let x = 146; x >= 14; x -= 6) {
+    const n = Math.cos(x * 0.6) * 2.8 + Math.sin(x * 2.1) * 1.2;
+    ctx.lineTo(x, 108 + n);
   }
-  for (let y = 96; y >= 14; y -= 12) {
-    ctx.lineTo(13 + Math.sin(y * 0.8) * 3, y);
+  for (let y = 102; y >= 14; y -= 6) {
+    const n = Math.sin(y * 0.9) * 2.4 + Math.cos(y * 1.8) * 1.2;
+    ctx.lineTo(13 + n, y);
   }
   ctx.closePath();
 
-  // Warm parchment scrap gradient patina
-  const grad = ctx.createRadialGradient(80, 58, 12, 80, 58, 84);
-  grad.addColorStop(0, '#f4e4c1');
-  grad.addColorStop(1, '#d8b989');
+  // Inner cotton edge pulp rim + warm aged sheet surface
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#fbf6eb';
+  ctx.stroke();
+
+  const grad = ctx.createRadialGradient(82, 60, 12, 82, 60, 86);
+  grad.addColorStop(0, '#f7f0e1');
+  grad.addColorStop(1, '#dfd0b3');
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = 'rgba(104, 70, 32, 0.35)';
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
 
-  // Faint scribe dry-point ink lines
-  ctx.strokeStyle = 'rgba(104, 70, 32, 0.16)';
+  // Subtle folded paper crease across corner
+  ctx.strokeStyle = 'rgba(110, 82, 46, 0.14)';
   ctx.lineWidth = 1;
-  for (const ry of [38, 60, 82]) {
-    ctx.beginPath();
-    ctx.moveTo(22, ry);
-    ctx.lineTo(136, ry);
-    ctx.stroke();
-  }
-
-  // Waxed linen tape chip
-  ctx.fillStyle = 'rgba(205, 178, 130, 0.78)';
-  ctx.fillRect(58, 4, 44, 14);
-
-  ctx.fillStyle = hasRedStamp ? '#8f2419' : '#241911';
-  ctx.font = 'italic 21px "Caveat", Georgia, serif';
-  ctx.fillText(label, 24, 54);
-  ctx.fillStyle = 'rgba(54, 36, 20, 0.78)';
-  ctx.font = '16px "Caveat", cursive';
-  ctx.fillText(sub, 24, 78);
-
-  ctx.strokeStyle = 'rgba(42, 26, 14, 0.65)';
-  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(24, 92);
-  ctx.bezierCurveTo(54, 86, 78, 98, 114, 89);
+  ctx.moveTo(22, 92);
+  ctx.lineTo(140, 28);
   ctx.stroke();
+
+  // Washi tape tab at top center
+  ctx.fillStyle = 'rgba(214, 192, 146, 0.72)';
+  ctx.fillRect(58, 4, 48, 13);
+
+  // Clean printed ink typography & dry-brush mark
+  ctx.fillStyle = accentRed ? '#8d261a' : '#2a2016';
+  ctx.font = '700 11px "JetBrains Mono", monospace';
+  ctx.fillText(code, 24, 42);
+
+  ctx.fillStyle = '#1d1610';
+  ctx.font = 'italic 23px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText(title, 24, 70);
+
+  // Small dry-ink brush accent underline
+  ctx.strokeStyle = accentRed ? '#8d261a' : 'rgba(29, 22, 16, 0.72)';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(24, 84);
+  ctx.bezierCurveTo(54, 79, 88, 88, 128, 81);
+  ctx.stroke();
+
   ctx.restore();
   return c;
 }
@@ -211,193 +253,24 @@ function createScrapOffscreen(label: string, sub: string, hasRedStamp: boolean):
 export default function InkPaperDesign() {
   useLenis(true);
   const heroRef = useRef<HTMLElement>(null);
-  const inkCanvasRef = useRef<HTMLCanvasElement>(null);
   const crumbsCanvasRef = useRef<HTMLCanvasElement>(null);
-  const wipeCounterRef = useRef(0);
   const scatterCounterRef = useRef(0);
 
-  const [inkIdx, setInkIdx] = useState(0);
-  const inkStateRef = useRef<(typeof INKS)[number]>(INKS[0]);
-  inkStateRef.current = INKS[inkIdx];
-
-  const [writeKey, setWriteKey] = useState(1);
-  const [notePromptIdx, setNotePromptIdx] = useState(0);
-  const [liveNote, setLiveNote] = useState(NOTE_PROMPTS[0]);
-  const [noteChopStamped, setNoteChopStamped] = useState(true);
-
+  const [deckOrder, setDeckOrder] = useState<number[]>([0, 1, 2]);
   const [stockFilter, setStockFilter] = useState<'ALL' | 'COTTON' | 'INK & PULP'>('ALL');
   const [activeStock, setActiveStock] = useState<PaperStock>(PAPER_STOCKS[0]);
-  const [keptCount, setKeptCount] = useState(0);
+  const [savedCount, setSavedCount] = useState(0);
   const [editionIdx, setEditionIdx] = useState(0);
-  const [letterBody, setLetterBody] = useState(
-    'Hold the second press run until dusk — let the wet oak-gall ink bite deep into the torn deckle margin before binding.'
-  );
-  const [signature, setSignature] = useState('M. Watanabe, Master Scribe');
-  const [waxSealed, setWaxSealed] = useState(false);
+  const [finishOption, setFinishOption] = useState<'Raw Uncoated' | 'Cold-Pressed Tooth' | 'Deckle Tear'>('Cold-Pressed Tooth');
+  const [inkPrintColor, setInkPrintColor] = useState<'Sumi Carbon' | 'Cinnabar Red'>('Sumi Carbon');
+  const [imprintCode, setImprintCode] = useState('ATELIER FOLIO · RUN № 16');
+  const [stamped, setStamped] = useState(false);
 
-  // Layer 1: Authentic Quill Nib Wet Ink Scribble Canvas (mix-blend-multiply so ink penetrates parchment fibers)
-  useEffect(() => {
-    const canvas = inkCanvasRef.current;
-    const hero = heroRef.current;
-    if (!canvas || !hero) return;
-    const ctx = canvas.getContext('2d')!;
+  const cycleDeckSheet = () => {
+    setDeckOrder((prev) => [...prev.slice(1), prev[0]]);
+  };
 
-    const drawOpeningMarginScribbles = (w: number, h: number) => {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(38, 25, 16, 0.72)';
-      ctx.fillStyle = 'rgba(38, 25, 16, 0.72)';
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      // Expressive cursive pen test stroke cleanly below pinned notepad
-      const sx = w * 0.72;
-      const sy = h * 0.81;
-      ctx.lineWidth = 2.3;
-      ctx.beginPath();
-      ctx.moveTo(sx - 44, sy + 6);
-      ctx.bezierCurveTo(sx - 8, sy - 24, sx + 24, sy + 20, sx + 68, sy - 9);
-      ctx.stroke();
-
-      for (const [dx, dy, r] of [
-        [sx + 78, sy - 14, 2.1],
-        [sx + 86, sy - 5, 1.2],
-        [w * 0.9, h * 0.2, 2.3],
-        [w * 0.91, h * 0.215, 1.3],
-      ]) {
-        ctx.beginPath();
-        ctx.arc(dx, dy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    };
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = hero.clientWidth || window.innerWidth;
-      const h = hero.clientHeight || window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawOpeningMarginScribbles(w, h);
-    };
-
-    resize();
-    window.addEventListener('resize', resize);
-
-    let lastX = 0;
-    let lastY = 0;
-    let lastMidX = 0;
-    let lastMidY = 0;
-    let hasPoint = false;
-    let smoothWidth = 2.5;
-    let lastWipe = wipeCounterRef.current;
-
-    const onPointerMove = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) {
-        hasPoint = false;
-        return;
-      }
-
-      if (lastWipe !== wipeCounterRef.current) {
-        lastWipe = wipeCounterRef.current;
-        const w = hero.clientWidth || window.innerWidth;
-        const h = hero.clientHeight || window.innerHeight;
-        ctx.clearRect(0, 0, w, h);
-        hasPoint = false;
-      }
-
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
-        hasPoint = false;
-        return;
-      }
-
-      if (!hasPoint) {
-        lastX = x;
-        lastY = y;
-        lastMidX = x;
-        lastMidY = y;
-        hasPoint = true;
-        return;
-      }
-
-      const dist = Math.hypot(x - lastX, y - lastY);
-      if (dist < 1.6) return;
-      if (dist > 110) {
-        lastX = x;
-        lastY = y;
-        lastMidX = x;
-        lastMidY = y;
-        return;
-      }
-
-      const midX = (lastX + x) * 0.5;
-      const midY = (lastY + y) * 0.5;
-      const targetWidth = Math.max(1.15, Math.min(4.8, 12 / (dist * 0.35 + 2.2)));
-      smoothWidth += (targetWidth - smoothWidth) * 0.38;
-
-      const ink = inkStateRef.current;
-      ctx.save();
-      ctx.strokeStyle = ink.rgba;
-      ctx.fillStyle = ink.rgba;
-      ctx.shadowColor = ink.rgba;
-      ctx.shadowBlur = 1.4;
-      ctx.lineWidth = smoothWidth;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(lastMidX, lastMidY);
-      ctx.quadraticCurveTo(lastX, lastY, midX, midY);
-      ctx.stroke();
-
-      // Fine quill split-nib hairline alongside rapid curves
-      if (dist > 7 && dist < 34) {
-        ctx.lineWidth = 0.65;
-        ctx.globalAlpha = 0.32;
-        ctx.beginPath();
-        ctx.moveTo(lastMidX + 1.4, lastMidY + 1.2);
-        ctx.quadraticCurveTo(lastX + 1.4, lastY + 1.2, midX + 1.4, midY + 1.2);
-        ctx.stroke();
-      }
-
-      if (dist > 16 && Math.random() < 0.16) {
-        const sx = x + (Math.random() - 0.5) * 18;
-        const sy = y + (Math.random() - 0.5) * 18;
-        ctx.globalAlpha = 0.72;
-        ctx.beginPath();
-        ctx.arc(sx, sy, 0.7 + Math.random() * 1.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      lastX = x;
-      lastY = y;
-      lastMidX = midX;
-      lastMidY = midY;
-    };
-
-    const syncWipeCheck = window.setInterval(() => {
-      if (lastWipe !== wipeCounterRef.current) {
-        lastWipe = wipeCounterRef.current;
-        const w = hero.clientWidth || window.innerWidth;
-        const h = hero.clientHeight || window.innerHeight;
-        ctx.clearRect(0, 0, w, h);
-        hasPoint = false;
-      }
-    }, 120);
-
-    hero.addEventListener('pointermove', onPointerMove);
-    return () => {
-      window.removeEventListener('resize', resize);
-      hero.removeEventListener('pointermove', onPointerMove);
-      window.clearInterval(syncWipeCheck);
-    };
-  }, []);
-
-  // Layer 2: Interactive Aged Parchment Crumbs & Torn Scraps Physics Engine
+  // Interactive Torn Paper Crumbs & Deckle Scraps resting flat on the paper sheet (zero pen-writing canvas)
   useEffect(() => {
     const canvas = crumbsCanvasRef.current;
     const hero = heroRef.current;
@@ -409,25 +282,26 @@ export default function InkPaperDesign() {
     let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const crumbSwatches: Array<[string, string]> = [
-      ['#f5e7c4', '#c5a572'],
-      ['#ead4a5', '#b4905c'],
-      ['#dfc28e', '#9c7848'],
-      ['#cfad77', '#89673c'],
-      ['#362519', '#170f09'], // charred / oak-gall ink shavings
+      ['#faf5ea', '#d6c7aa'],
+      ['#f2e6ce', '#c7b28d'],
+      ['#e5d5b4', '#b59c72'],
+      ['#dac49b', '#a48a61'],
+      ['#efe3ca', '#c0ab84'],
     ];
 
     const crumbs: PaperCrumb[] = [];
     const populateCrumbs = (w: number, h: number) => {
       crumbs.length = 0;
-      for (let i = 0; i < 64; i++) {
+      for (let i = 0; i < 66; i++) {
         let cx = Math.random() * w;
         let cy = Math.random() * h;
-        if (i < 58 && cx < w * 0.56 && cy > h * 0.11 && cy < h * 0.72) {
-          cx = i % 2 === 0 ? w * (0.48 + Math.random() * 0.48) : w * (0.04 + Math.random() * 0.5);
-          if (cx < w * 0.5) cy = h * (0.74 + Math.random() * 0.22);
+        // Favor open desk margins, bottom edge, and right perimeter cleanly
+        if (i < 58 && cx < w * 0.56 && cy > h * 0.12 && cy < h * 0.76) {
+          cx = i % 2 === 0 ? w * (0.48 + Math.random() * 0.48) : w * (0.04 + Math.random() * 0.48);
+          if (cx < w * 0.5) cy = h * (0.78 + Math.random() * 0.18);
         }
-        const [fill, shade] = crumbSwatches[i % crumbSwatches.length];
-        const isSliver = i % 5 === 0;
+        const [fill, edge] = crumbSwatches[i % crumbSwatches.length];
+        const isSliver = i % 4 === 0;
         crumbs.push({
           x: cx,
           y: cy,
@@ -435,41 +309,40 @@ export default function InkPaperDesign() {
           vy: 0,
           angle: Math.random() * Math.PI * 2,
           angVel: 0,
-          scale: isSliver ? 0.9 + Math.random() * 0.7 : 0.65 + Math.random() * 0.95,
+          scale: isSliver ? 0.85 + Math.random() * 0.65 : 0.6 + Math.random() * 0.85,
           fill,
-          shade,
-          points: buildCrumbPolygon(isSliver),
-          isSliver,
+          edge,
+          points: buildFibrousCrumbPolygon(isSliver),
         });
       }
     };
 
     const scraps: TornScrapSprite[] = [
       {
-        canvas: createScrapOffscreen('Rag 300g', 'deckle rim', false),
-        x: width * 0.89,
-        y: height * 0.16,
-        vx: 0,
-        vy: 0,
-        angle: 0.16,
-        angVel: 0,
-      },
-      {
-        canvas: createScrapOffscreen('№ XVI', 'nib proof', true),
-        x: width * 0.65,
-        y: height * 0.85,
-        vx: 0,
-        vy: 0,
-        angle: -0.14,
-        angVel: 0,
-      },
-      {
-        canvas: createScrapOffscreen('Oak-Gall', 'wet soot', false),
+        canvas: createScrapOffscreen('300 GSM', 'Cotton Rag', false),
         x: width * 0.9,
-        y: height * 0.82,
+        y: height * 0.15,
         vx: 0,
         vy: 0,
-        angle: 0.12,
+        angle: 0.14,
+        angVel: 0,
+      },
+      {
+        canvas: createScrapOffscreen('FOLIO XVI', 'Deckle Tear', true),
+        x: width * 0.56,
+        y: height * 0.87,
+        vx: 0,
+        vy: 0,
+        angle: -0.12,
+        angVel: 0,
+      },
+      {
+        canvas: createScrapOffscreen('PULP 04', 'Raw Offcut', false),
+        x: width * 0.52,
+        y: height * 0.4,
+        vx: 0,
+        vy: 0,
+        angle: 0.1,
         angVel: 0,
       },
     ];
@@ -508,27 +381,27 @@ export default function InkPaperDesign() {
           const dy = c.y - oy;
           const d = Math.hypot(dx, dy) + 1;
           if (d < 220) {
-            const f = (1 - d / 220) * 9;
-            c.vx += (dx / d) * f + (Math.random() - 0.5) * 3;
-            c.vy += (dy / d) * f - 2;
-            c.angVel += (Math.random() - 0.5) * 0.25;
+            const f = (1 - d / 220) * 8.5;
+            c.vx += (dx / d) * f + (Math.random() - 0.5) * 2.8;
+            c.vy += (dy / d) * f - 1.6;
+            c.angVel += (Math.random() - 0.5) * 0.24;
           }
         } else {
-          c.vx += (Math.random() - 0.5) * 14;
-          c.vy += (Math.random() - 0.5) * 10 - 2.5;
-          c.angVel += (Math.random() - 0.5) * 0.35;
+          c.vx += (Math.random() - 0.5) * 13;
+          c.vy += (Math.random() - 0.5) * 9 - 2;
+          c.angVel += (Math.random() - 0.5) * 0.32;
         }
       }
       for (const s of scraps) {
-        s.vx += (Math.random() - 0.5) * 5.2;
-        s.vy += (Math.random() - 0.5) * 4.2;
+        s.vx += (Math.random() - 0.5) * 5;
+        s.vy += (Math.random() - 0.5) * 4;
         s.angVel += (Math.random() - 0.5) * 0.08;
       }
     };
 
     const onClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.closest('button') || target.closest('a') || target.tagName === 'TEXTAREA')) return;
+      if (target && (target.closest('button') || target.closest('a') || target.closest('[data-interactive]'))) return;
       const rect = canvas.getBoundingClientRect();
       scatterWave(e.clientX - rect.left, e.clientY - rect.top);
     };
@@ -580,23 +453,27 @@ export default function InkPaperDesign() {
         s.vy *= 0.88;
         s.angVel *= 0.86;
 
-        if (s.x < 42) { s.x = 42; s.vx *= -0.5; }
-        if (s.x > width - 42) { s.x = width - 42; s.vx *= -0.5; }
-        if (s.y < 64) { s.y = 64; s.vy *= -0.5; }
-        if (s.y > height - 45) { s.y = height - 45; s.vy *= -0.5; }
-        if (s.x < width * 0.6 && s.y > height * 0.14 && s.y < height * 0.86) {
-          s.vx += 0.72;
-          s.vy += s.y < height * 0.5 ? -0.42 : 0.48;
+        if (s.x < 44) { s.x = 44; s.vx *= -0.5; }
+        if (s.x > width - 44) { s.x = width - 44; s.vx *= -0.5; }
+        if (s.y < height * 0.24) { s.y = height * 0.24; s.vy *= -0.4; }
+        if (s.y > height - 52) { s.y = height - 52; s.vy *= -0.5; }
+        if (s.x < width * 0.48 && s.y > height * 0.14 && s.y < height * 0.86) {
+          s.vx += 0.65;
+          s.vy += s.y < height * 0.5 ? -0.35 : 0.42;
+        }
+        if (s.x > width * 0.57 && s.y > height * 0.27 && s.y < height * 0.82) {
+          s.vx -= 0.65;
+          s.vy += s.y < height * 0.54 ? -0.45 : 0.45;
         }
 
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.angle);
-        ctx.shadowColor = 'rgba(24, 15, 7, 0.25)';
+        ctx.shadowColor = 'rgba(28, 20, 10, 0.2)';
         ctx.shadowBlur = 14;
         ctx.shadowOffsetX = 2;
-        ctx.shadowOffsetY = 6;
-        ctx.drawImage(s.canvas, -68, -50, 136, 100);
+        ctx.shadowOffsetY = 5;
+        ctx.drawImage(s.canvas, -70, -52, 140, 104);
         ctx.restore();
       }
 
@@ -604,10 +481,10 @@ export default function InkPaperDesign() {
         const dx = c.x - pointerX;
         const dy = c.y - pointerY;
         const dist = Math.hypot(dx, dy);
-        if (dist < 88 && dist > 0.5) {
-          const breeze = (1 - dist / 88) * 1.45;
-          c.vx += (dx / dist) * breeze + sweepVx * 0.09;
-          c.vy += (dy / dist) * breeze + sweepVy * 0.09;
+        if (dist < 85 && dist > 0.5) {
+          const breeze = (1 - dist / 85) * 1.4;
+          c.vx += (dx / dist) * breeze + sweepVx * 0.085;
+          c.vy += (dy / dist) * breeze + sweepVy * 0.085;
           c.angVel += (Math.random() - 0.5) * 0.08 + breeze * 0.03;
         }
 
@@ -627,14 +504,14 @@ export default function InkPaperDesign() {
         ctx.translate(c.x, c.y);
         ctx.rotate(c.angle);
         ctx.scale(c.scale, c.scale);
-        ctx.shadowColor = 'rgba(22, 14, 7, 0.28)';
-        ctx.shadowBlur = 3.5;
-        ctx.shadowOffsetX = 1.2;
-        ctx.shadowOffsetY = 2.4;
+        ctx.shadowColor = 'rgba(30, 20, 10, 0.22)';
+        ctx.shadowBlur = 3;
+        ctx.shadowOffsetX = 1;
+        ctx.shadowOffsetY = 2.2;
 
         ctx.fillStyle = c.fill;
-        ctx.strokeStyle = c.shade;
-        ctx.lineWidth = 0.75;
+        ctx.strokeStyle = c.edge;
+        ctx.lineWidth = 0.85;
         ctx.beginPath();
         c.points.forEach(([px, py], idx) => {
           if (idx === 0) ctx.moveTo(px, py);
@@ -661,19 +538,12 @@ export default function InkPaperDesign() {
   const visibleStocks =
     stockFilter === 'ALL' ? PAPER_STOCKS : PAPER_STOCKS.filter((s) => s.group === stockFilter);
 
-  const cycleNotePrompt = () => {
-    const next = (notePromptIdx + 1) % NOTE_PROMPTS.length;
-    setNotePromptIdx(next);
-    setLiveNote(NOTE_PROMPTS[next]);
-  };
-
   return (
-    /* Outer Dark Antique Oak Scribe Workbench framing the hand-torn Parchment Manuscript */
+    /* Matte Archival Worktable Backdrop framing stacked paper sheets */
     <div
       className="ink-paper-root min-h-screen w-full overflow-x-hidden px-2 py-2 sm:px-5 sm:py-4 lg:px-8 lg:py-5"
       style={{
-        background:
-          'radial-gradient(ellipse at 50% 24%, #372617 0%, #21160d 62%, #130c07 100%)',
+        background: 'radial-gradient(ellipse at 50% 22%, #2e261e 0%, #1c1712 65%, #110e0b 100%)',
       }}
     >
       <style>{`
@@ -683,38 +553,21 @@ export default function InkPaperDesign() {
         .ink-paper-root .font-literary {
           font-family: 'Cormorant Garamond', 'Instrument Serif', Georgia, serif;
         }
-        .ink-paper-root .font-hand {
-          font-family: 'Caveat', cursive;
-        }
-        .ink-paper-root .font-cursive {
-          font-family: 'Homemade Apple', 'Reenie Beanie', 'Caveat', cursive;
-        }
-        @keyframes inkWritePath {
-          from { stroke-dashoffset: var(--len, 1200); }
-          to { stroke-dashoffset: 0; }
-        }
-        .ink-write-stroke {
-          stroke-dasharray: var(--len, 1200);
-          stroke-dashoffset: var(--len, 1200);
-          animation: inkWritePath var(--dur, 1.3s) cubic-bezier(0.22, 0.85, 0.36, 1) var(--delay, 0.1s) forwards;
-        }
-        @keyframes inkDotPop {
-          from { transform: scale(0); opacity: 0; }
-          to { transform: scale(1); opacity: 0.92; }
-        }
-        .ink-dot-pop {
-          transform-origin: center;
-          opacity: 0;
-          animation: inkDotPop 0.3s ease-out var(--delay, 1.1s) forwards;
+        .ink-paper-root .font-mono-spec {
+          font-family: 'JetBrains Mono', monospace;
         }
       `}</style>
 
-      {/* SVG Filters: Organic Parchment Tooth & Liquid Ink Bleed */}
+      {/* SVG Filters: Natural Fractal Deckled Paper Fibers & Printed Ink Edge Absorption */}
       <svg className="pointer-events-none fixed h-0 w-0 opacity-0" aria-hidden="true">
         <defs>
           <filter id="ink-bleed">
             <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise" />
-            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.45" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+          <filter id="paper-tear" x="-5%" y="-15%" width="110%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="4" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" />
           </filter>
           <filter id="cotton-tooth">
             <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="4" stitchTiles="stitch" />
@@ -723,756 +576,693 @@ export default function InkPaperDesign() {
         </defs>
       </svg>
 
-      {/* Jagged Top Torn Parchment Edge resting seamlessly into scroll body */}
-      <div className="relative z-10 mx-auto -mb-px max-w-[1380px] overflow-hidden leading-none">
-        <svg viewBox="0 0 1200 22" preserveAspectRatio="none" className="block h-5 w-full">
-          <defs>
-            <pattern id="topTearGrain" patternUnits="userSpaceOnUse" width="1200" height="40">
-              <rect width="1200" height="40" fill="#dfc394" />
-            </pattern>
-          </defs>
-          <path
-            d="M0,22 L1200,22 L1200,8 L1165,16 L1122,4 L1080,15 L1038,3 L996,17 L952,5 L910,16 L866,4 L824,18 L780,6 L736,16 L692,3 L648,17 L602,5 L558,15 L514,4 L470,18 L426,6 L382,16 L338,4 L294,17 L250,5 L206,15 L162,4 L118,17 L74,5 L32,15 L0,7 Z"
-            fill="url(#topTearGrain)"
-          />
-        </svg>
-      </div>
-
-      {/* CONTINUOUS HAND-TORN PARCHMENT SCROLL BODY */}
-      <main
-        className="relative mx-auto max-w-[1380px] overflow-hidden bg-[#edd9b4] text-[#20160f]"
-        style={{
-          boxShadow: '0 32px 90px rgba(0,0,0,0.72)',
-        }}
-      >
-        {/* Photorealistic Antique Parchment Fiber Surface + Subtle Soft Readability Veil */}
+      {/* Physical Wrapper holding Sub-Sheet Underlayers + Primary Broadsheet */}
+      <div className="relative mx-auto max-w-[1380px]">
+        {/* Under-Sheet Peeking Corner (gives unmistakable physical multi-sheet paper depth) */}
         <div
-          className="pointer-events-none absolute inset-0 z-0 opacity-90"
-          style={{
-            backgroundImage: 'url(/assets/parchment-grain.jpg)',
-            backgroundSize: '100% auto',
-            backgroundRepeat: 'repeat-y',
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0 z-[1]"
-          style={{
-            background:
-              'radial-gradient(ellipse at 40% 32%, rgba(252,243,219,0.48) 0%, rgba(242,223,184,0.18) 58%, rgba(128,84,40,0.22) 100%)',
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0 z-[1] opacity-[0.045] mix-blend-multiply"
-          style={{ filter: 'url(#cotton-tooth)' }}
+          className="pointer-events-none absolute -bottom-1 -left-1.5 right-2 top-2 hidden rotate-[-0.45deg] bg-[#e2d1b2] shadow-[0_24px_60px_rgba(0,0,0,0.55)] sm:block"
         />
 
-        {/* Delicate Folded Corner Dog-Ear Shadow (Top Right) */}
-        <div
-          className="pointer-events-none absolute right-0 top-0 z-20 h-14 w-14 opacity-60"
-          style={{
-            background: 'linear-gradient(225deg, #271a0f 46%, rgba(112,72,30,0.35) 50%, transparent 56%)',
-          }}
-        />
-
-        {/* Manuscript Scroll Top Margin Header */}
-        <header className="relative z-20 flex items-center justify-between border-b border-[#5b3b1e]/25 px-6 py-4 sm:pl-20 sm:pr-14">
-          <div className="flex items-center gap-3.5">
-            <div
-              className="flex h-10 w-10 rotate-[-3deg] items-center justify-center border-2 border-[#8f2419] font-press text-lg text-[#8f2419]"
-              style={{ filter: 'url(#ink-bleed)' }}
-            >
-              AQ
-            </div>
-            <div>
-              <span className="font-press text-2xl tracking-tight text-[#20160f]">Atelier Quill</span>
-              <span className="font-hand ml-3 hidden text-xl text-[#664628] sm:inline">
-                ~ Parchment Folio № XVI
-              </span>
-            </div>
-          </div>
-
-          <nav className="hidden items-center gap-8 font-hand text-2xl text-[#3f2916] md:flex">
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="border-b border-transparent transition hover:border-[#8f2419] hover:text-[#20160f]"
-            >
-              I. Ink Desk
-            </button>
-            <button
-              type="button"
-              onClick={() => document.getElementById('folios')?.scrollIntoView({ behavior: 'smooth' })}
-              className="border-b border-transparent transition hover:border-[#8f2419] hover:text-[#20160f]"
-            >
-              II. Vellum Specimens
-            </button>
-            <button
-              type="button"
-              onClick={() => document.getElementById('colophon')?.scrollIntoView({ behavior: 'smooth' })}
-              className="border-b border-transparent transition hover:border-[#8f2419] hover:text-[#20160f]"
-            >
-              III. Wax &amp; Seal
-            </button>
-          </nav>
-
-          {/* Ink-Stamped Bookmark Scrap Counter */}
+        {/* Fractal Torn Top Pulp Edge */}
+        <div className="relative z-20 -mb-2 h-6 overflow-hidden">
           <div
-            className="flex items-center gap-2 border border-[#5b3b1e]/40 bg-[#f3e3bf]/70 px-3.5 py-1 font-hand text-xl text-[#20160f]"
-            style={{ filter: 'url(#ink-bleed)' }}
-          >
-            <span className="text-[#8f2419]">❦</span>
-            <span>Kept Folios ({keptCount})</span>
-          </div>
-        </header>
+            className="mx-auto h-10 w-[104%] -translate-x-[2%] translate-y-2.5 bg-[#f2ead8]"
+            style={{ filter: 'url(#paper-tear)' }}
+          />
+        </div>
 
-        {/* SECTION I: Interactive Parchment Manuscript Desk */}
-        <section
-          id="desk"
-          ref={heroRef}
-          className="relative flex min-h-[calc(100vh-110px)] w-full flex-col justify-between overflow-hidden"
+        {/* PRIMARY COTTON & PARCHMENT PAPER BROADSHEET */}
+        <main
+          className="relative z-10 overflow-hidden bg-[#f2ead8] text-[#1c1611]"
           style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, transparent 0px, transparent 37px, rgba(108, 72, 34, 0.11) 37px, rgba(108, 72, 34, 0.11) 38px)',
+            boxShadow:
+              '0 28px 80px rgba(0,0,0,0.68), inset 0 0 60px rgba(120, 88, 48, 0.14)',
           }}
         >
-          {/* Double Burnished Rubric Vertical Scribe Margin Line */}
-          <div className="pointer-events-none absolute inset-y-0 left-7 z-[2] w-px bg-[#8f2419]/25 sm:left-14" />
-          <div className="pointer-events-none absolute inset-y-0 left-8 z-[2] w-px bg-[#8f2419]/15 sm:left-[60px]" />
-
-          {/* Faint Organic Tea & Water Bloom Stain in Upper Right Parchment Margin */}
-          <svg
-            viewBox="0 0 180 180"
-            className="pointer-events-none absolute right-14 top-8 z-[2] h-48 w-48 opacity-[0.11] mix-blend-multiply"
-            fill="none"
-          >
-            <circle cx="90" cy="90" r="68" stroke="#6d431b" strokeWidth="6" />
-            <circle cx="93" cy="87" r="62" stroke="#7d4f24" strokeWidth="2.5" strokeDasharray="24 9 44 14" />
-          </svg>
-
-          {/* Bespoke Copperplate Feather Quill & Inkwell Etching Embedded Cleanly in Open Parchment Space */}
-          <img
-            src="/assets/quill-inkwell-etching.jpg"
-            alt="Vintage copperplate etching of a feather quill pen and faceted glass inkwell"
-            className="pointer-events-none absolute left-[52%] top-[44%] z-[3] hidden h-52 w-52 -translate-x-1/2 select-none object-contain opacity-[0.86] mix-blend-multiply contrast-[1.08] brightness-[1.03] lg:block xl:h-60 xl:w-60"
+          {/* Natural Paper Tooth & Warm Parchment Patina (light atmospheric blend — real uncoated rag look) */}
+          <div
+            className="pointer-events-none absolute inset-0 z-0 opacity-[0.46] mix-blend-multiply"
             style={{
-              maskImage: 'radial-gradient(circle at 50% 50%, black 56%, transparent 86%)',
-              WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 56%, transparent 86%)',
+              backgroundImage: 'url(/assets/parchment-grain.jpg)',
+              backgroundSize: '100% auto',
+              backgroundRepeat: 'repeat-y',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute inset-0 z-[1]"
+            style={{
+              background:
+                'radial-gradient(ellipse at 36% 28%, rgba(255,252,245,0.55) 0%, rgba(244,234,214,0.22) 60%, rgba(168,136,92,0.16) 100%)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute inset-0 z-[1] opacity-[0.045] mix-blend-multiply"
+            style={{ filter: 'url(#cotton-tooth)' }}
+          />
+
+          {/* Subtle Vertical Press Fold Crease catching soft side light */}
+          <div
+            className="pointer-events-none absolute inset-y-0 left-1/2 z-[2] w-3 -translate-x-1/2 opacity-60"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 45%, rgba(84,60,32,0.11) 52%, transparent 100%)',
             }}
           />
 
-          {/* Layer 1: Quill Nib Wet Ink Canvas */}
-          <canvas
-            ref={inkCanvasRef}
-            className="pointer-events-none absolute inset-0 z-[5] h-full w-full mix-blend-multiply"
+          {/* Delicate Curled Paper Corner Dog-Ear (Top Right) */}
+          <div
+            className="pointer-events-none absolute right-0 top-0 z-20 h-12 w-12 opacity-60"
+            style={{
+              background: 'linear-gradient(225deg, #251f18 46%, rgba(118,86,48,0.32) 50%, transparent 56%)',
+            }}
           />
 
-          {/* Layer 2: Interactive Parchment Crumbs & Torn Scraps Canvas */}
-          <canvas
-            ref={crumbsCanvasRef}
-            className="pointer-events-none absolute inset-0 z-[7] h-full w-full"
-          />
+          {/* Clean Typographic Paper Header (Print & Ink Margin) */}
+          <header className="relative z-20 flex items-center justify-between border-b border-[#4a3723]/20 px-6 py-4 sm:pl-16 sm:pr-14">
+            <div className="flex items-center gap-3.5">
+              <div
+                className="flex h-9 w-9 items-center justify-center border-2 border-[#8d261a] font-press text-base text-[#8d261a]"
+                style={{ filter: 'url(#ink-bleed)' }}
+              >
+                AQ
+              </div>
+              <div>
+                <span className="font-press text-2xl tracking-tight text-[#1c1611]">Atelier Quill</span>
+                <span className="font-mono-spec ml-3 hidden text-[11px] uppercase tracking-[0.2em] text-[#6d563c] sm:inline">
+                  Paper Mill · Folio № 16
+                </span>
+              </div>
+            </div>
 
-          {/* Hero Content Surface */}
-          <div className="relative z-10 flex flex-1 flex-col justify-between px-10 py-8 sm:pl-20 sm:pr-14 lg:py-10">
-            {/* Top Handwritten Rubrics */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="font-hand text-xl text-[#8f2419]">
-                <span className="border-b border-dashed border-[#8f2419]/45 pb-0.5">
-                  Manuscript № XVI — inscribed in fermented oak-gall ink
+            <nav className="hidden items-center gap-8 font-literary text-xl italic text-[#3d2e1e] md:flex">
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="border-b border-transparent transition hover:border-[#8d261a] hover:text-[#1c1611]"
+              >
+                I. Broadsheet
+              </button>
+              <button
+                type="button"
+                onClick={() => document.getElementById('folios')?.scrollIntoView({ behavior: 'smooth' })}
+                className="border-b border-transparent transition hover:border-[#8d261a] hover:text-[#1c1611]"
+              >
+                II. Paper Stock
+              </button>
+              <button
+                type="button"
+                onClick={() => document.getElementById('dispatch')?.scrollIntoView({ behavior: 'smooth' })}
+                className="border-b border-transparent transition hover:border-[#8d261a] hover:text-[#1c1611]"
+              >
+                III. Sample Proof
+              </button>
+            </nav>
+
+            <div className="flex items-center gap-2 border border-[#4a3723]/30 bg-[#f8f2e4]/80 px-3.5 py-1 font-mono-spec text-[11px] font-semibold uppercase tracking-wider text-[#1c1611]">
+              <Layers className="h-3.5 w-3.5 text-[#8d261a]" />
+              <span>Saved Stock ({savedCount})</span>
+            </div>
+          </header>
+
+          {/* SECTION I: Tactile Paper Sheet & Paper Crumbs Exhibition (Zero Pen-Writing Mechanics) */}
+          <section
+            id="sheet"
+            ref={heroRef}
+            className="relative flex min-h-[calc(100vh-110px)] w-full flex-col justify-between overflow-hidden"
+          >
+            {/* Subtle Hairline Press Trim Marks */}
+            <div className="pointer-events-none absolute inset-y-0 left-7 z-[2] w-px bg-[#8d261a]/20 sm:left-12" />
+            <div className="pointer-events-none absolute inset-y-0 right-7 z-[2] hidden w-px bg-[#4a3723]/12 sm:block sm:right-12" />
+
+            {/* Soft Aged Moisture Ring Stain in Top Margin */}
+            <svg
+              viewBox="0 0 180 180"
+              className="pointer-events-none absolute right-24 top-10 z-[2] h-40 w-40 opacity-[0.075] mix-blend-multiply"
+              fill="none"
+            >
+              <circle cx="90" cy="90" r="68" stroke="#744c22" strokeWidth="5.5" />
+              <circle cx="92" cy="88" r="62" stroke="#885b2c" strokeWidth="2" strokeDasharray="24 9 44 14" />
+            </svg>
+
+            {/* Layer: Interactive Physical Paper Crumbs & Torn Scraps Canvas */}
+            <canvas
+              ref={crumbsCanvasRef}
+              className="pointer-events-none absolute inset-0 z-[7] h-full w-full"
+            />
+
+            <div className="relative z-10 flex flex-1 flex-col justify-between px-10 py-8 sm:pl-16 sm:pr-14 lg:py-10">
+              {/* Top Press Metadata */}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="font-mono-spec flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#8d261a]">
+                  <span>SPECIMEN № 16</span>
+                  <span className="text-[#4a3723]/40">·</span>
+                  <span className="text-[#5d4731]">UNCOATED RAG &amp; PARCHMENT</span>
+                </div>
+
+                <span className="font-mono-spec text-[11px] uppercase tracking-wider text-[#6d563c]">
+                  Sweep cursor to scatter crumbs · Click sheets to leaf deck
                 </span>
               </div>
 
-              <div className="font-hand text-lg text-[#563a21]">
-                Sweep quill to write wet ink · Brush parchment crumbs · Ink onto the pinned vellum scrap
-              </div>
-            </div>
-
-            {/* Center Two-Column Parchment Layout */}
-            <div className="my-auto grid items-center gap-10 py-4 lg:grid-cols-12">
-              {/* Left Side: Historic Pressed Typography + Self-Writing SVG Ink Calligraphy */}
-              <div className="lg:col-span-7" key={writeKey}>
-                <div className="font-hand mb-1.5 text-2xl text-[#8f2419]">
-                  ~ inscribed by quill, never machine-stamped ~
-                </div>
-
-                <h1 className="font-press text-5xl font-normal leading-[1.08] tracking-tight text-[#20160f] sm:text-[68px]">
-                  Every line{' '}
-                  <span className="relative inline-block italic">
-                    unfolds as
-                    <svg
-                      viewBox="0 0 320 28"
-                      className="pointer-events-none absolute -bottom-2 left-0 h-5 w-full"
-                      fill="none"
-                      style={{ filter: 'url(#ink-bleed)' }}
-                    >
-                      <path
-                        d="M4,15 Q95,6 185,17 T314,11"
-                        stroke="#20160f"
-                        strokeWidth="3.2"
-                        strokeLinecap="round"
-                        className="ink-write-stroke"
-                        style={{ '--len': 340, '--dur': '0.9s', '--delay': '0.2s' } as React.CSSProperties}
-                      />
-                    </svg>
-                  </span>{' '}
-                  <br className="hidden sm:inline" />
-                  wet{' '}
-                  <span className="relative inline-block px-1">
-                    ink writing
-                    <svg
-                      viewBox="0 0 310 92"
-                      className="pointer-events-none absolute -inset-x-3 -inset-y-2 h-[calc(100%+16px)] w-[calc(100%+24px)]"
-                      fill="none"
-                      style={{ filter: 'url(#ink-bleed)' }}
-                    >
-                      <path
-                        d="M20,56 C4,26 62,10 165,12 C258,14 298,42 276,66 C248,88 52,86 24,58 C12,46 42,26 98,20"
-                        stroke="#8f2419"
-                        strokeWidth="3.1"
-                        strokeLinecap="round"
-                        className="ink-write-stroke"
-                        style={{ '--len': 760, '--dur': '1.25s', '--delay': '0.45s' } as React.CSSProperties}
-                      />
-                    </svg>
-                  </span>
-                  <br />
-                  upon{' '}
-                  <span className="relative inline-block text-[#6e5235]/65">
-                    blank paper
-                    <svg
-                      viewBox="0 0 280 24"
-                      className="pointer-events-none absolute inset-x-0 top-1/2 h-5 w-full -translate-y-1/2"
-                      fill="none"
-                    >
-                      <path
-                        d="M4,14 C75,8 190,15 274,10"
-                        stroke="#8f2419"
-                        strokeWidth="3.4"
-                        strokeLinecap="round"
-                        className="ink-write-stroke"
-                        style={{ '--len': 290, '--dur': '0.6s', '--delay': '0.95s' } as React.CSSProperties}
-                      />
-                    </svg>
-                  </span>
-                  <span className="font-hand mt-1.5 block rotate-[-1deg] text-4xl font-bold text-[#20160f] sm:text-5xl">
-                    ↳ aged parchment &amp; crumbs.
-                  </span>
-                </h1>
-
-                {/* Expressive Handwritten Calligraphic Loop Below Headline */}
-                <svg
-                  viewBox="0 0 540 58"
-                  className="pointer-events-none mt-4 h-12 w-full max-w-md"
-                  fill="none"
-                  style={{ filter: 'url(#ink-bleed)' }}
-                >
-                  <path
-                    d="M6,34 C46,10 82,48 118,22 C152,-2 170,48 214,24 C252,4 294,42 356,22 C412,6 472,30 518,16"
-                    stroke="#20160f"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    className="ink-write-stroke"
-                    style={{ '--len': 640, '--dur': '1.35s', '--delay': '0.7s' } as React.CSSProperties}
-                  />
-                  <circle
-                    cx="528"
-                    cy="14"
-                    r="3.2"
-                    fill="#8f2419"
-                    className="ink-dot-pop"
-                    style={{ '--delay': '1.85s' } as React.CSSProperties}
-                  />
-                  <circle
-                    cx="536"
-                    cy="21"
-                    r="1.8"
-                    fill="#20160f"
-                    className="ink-dot-pop"
-                    style={{ '--delay': '1.95s' } as React.CSSProperties}
-                  />
-                </svg>
-
-                <p className="font-literary mt-1 max-w-lg text-[21px] leading-relaxed text-[#362415]">
-                  Sweep your quill to leave wet soot and oak-gall calligraphy soaked directly into aged vellum grain, disturb loose torn crumbs across the leaf, or script directly onto pinned rag paper.
-                </p>
-
-                {/* Hand-Inked Stamp & Vellum Ribbon Actions (no shiny rectangular UI buttons) */}
-                <div className="mt-7 flex flex-wrap items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      scatterCounterRef.current += 1;
-                    }}
-                    className="inline-flex items-center gap-2 border-2 border-[#20160f]/70 bg-[#8f2419] px-5 py-2 font-hand text-xl font-bold text-[#f7ecd5] shadow-md transition hover:bg-[#751b12]"
-                    style={{ filter: 'url(#ink-bleed)' }}
-                  >
-                    <Feather className="h-4 w-4" />
-                    <span>Shake Paper Crumbs</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      wipeCounterRef.current += 1;
-                    }}
-                    className="inline-flex items-center gap-2 border border-[#3d2815]/55 bg-[#f5e7c8]/65 px-4 py-2 font-hand text-xl font-semibold text-[#20160f] transition hover:bg-[#f9efd8]"
-                    style={{ filter: 'url(#ink-bleed)' }}
-                  >
-                    <Eraser className="h-4 w-4" />
-                    <span>Blot Page Ink</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setWriteKey((k) => k + 1)}
-                    className="inline-flex items-center gap-1.5 border border-dashed border-[#3d2815]/45 px-3.5 py-2 font-hand text-xl text-[#20160f] transition hover:border-[#8f2419] hover:text-[#8f2419]"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>Rewrite Ink</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => document.getElementById('folios')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="inline-flex items-center gap-1 border-b-2 border-[#3d2815]/45 px-1.5 py-2 font-hand text-xl text-[#20160f] transition hover:border-[#8f2419] hover:text-[#8f2419]"
-                  >
-                    <span>Examine Folios</span>
-                    <ArrowDown className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Side: Interactive Pinned Lighter Parchment Note Sheet */}
-              <div className="lg:col-span-5">
-                <div
-                  className="relative mx-auto max-w-[430px] rotate-[1.4deg] border border-[#6a4826]/40 bg-[#f4e4c2] px-7 pb-10 pt-8 shadow-[0_22px_45px_rgba(24,14,6,0.34)]"
-                  style={{
-                    boxShadow:
-                      'inset 0 0 36px rgba(132, 90, 42, 0.25), 0 22px 45px rgba(24, 14, 6, 0.34)',
-                  }}
-                >
-                  {/* Waxed Amber Tape Strip */}
-                  <div className="pointer-events-none absolute -top-3.5 left-1/2 h-6 w-28 -translate-x-1/2 -rotate-2 bg-[#d2b17a]/85 shadow-sm" />
-
-                  {/* Aged Brass Wireframe Paperclip */}
-                  <svg
-                    viewBox="0 0 36 64"
-                    className="pointer-events-none absolute -top-5 right-7 h-12 w-7 text-[#6b4d2b]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                  >
-                    <path d="M26 16v28a9 9 0 0 1-18 0V14a6 6 0 0 1 12 0v26a3 3 0 0 1-6 0V18" strokeLinecap="round" />
-                  </svg>
-
-                  <div className="flex items-center justify-between gap-2 border-b border-[#8f2419]/35 pb-2.5">
-                    <span className="font-hand text-xl font-bold text-[#8f2419]">
-                      Pinned Vellum · Write Your Ink Note
-                    </span>
-                    <button
-                      type="button"
-                      onClick={cycleNotePrompt}
-                      className="font-hand shrink-0 whitespace-nowrap border border-[#5b3b1e]/35 bg-[#ecd6a8]/60 px-2.5 py-0.5 text-sm text-[#3f2916] transition hover:border-[#8f2419] hover:text-[#8f2419]"
-                    >
-                      New Prompt ↻
-                    </button>
-                  </div>
-
-                  {/* Live Ruled Ink Pad */}
-                  <div
-                    className="mt-2 min-h-[205px]"
-                    style={{
-                      backgroundImage:
-                        'repeating-linear-gradient(to bottom, transparent 0px, transparent 33px, rgba(108, 72, 34, 0.16) 33px, rgba(108, 72, 34, 0.16) 34px)',
-                    }}
-                  >
-                    <textarea
-                      aria-label="Write your handwritten ink note on pinned vellum"
-                      rows={6}
-                      value={liveNote}
-                      onChange={(e) => setLiveNote(e.target.value)}
-                      className="font-hand w-full resize-none bg-transparent pt-0.5 text-[25px] leading-[34px] outline-none"
-                      style={{ color: INKS[inkIdx].hex }}
-                    />
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="font-cursive text-base text-[#3d2815]">— Scribe Desk Draft</span>
-
-                    <button
-                      type="button"
-                      onClick={() => setNoteChopStamped((v) => !v)}
-                      className={`rotate-[-5deg] border-2 px-2.5 py-0.5 font-press text-xs uppercase tracking-widest transition ${
-                        noteChopStamped
-                          ? 'border-[#8f2419] text-[#8f2419] opacity-100'
-                          : 'border-[#3d2815]/30 text-[#3d2815]/45 opacity-70'
-                      }`}
-                      style={noteChopStamped ? { filter: 'url(#ink-bleed)' } : undefined}
-                    >
-                      {noteChopStamped ? 'SEALED · 印' : 'STAMP CHOP'}
-                    </button>
-                  </div>
-
-                  {/* Jagged Torn Vellum Bottom Edge */}
-                  <svg
-                    viewBox="0 0 400 18"
-                    preserveAspectRatio="none"
-                    className="pointer-events-none absolute -bottom-3.5 left-0 h-4 w-full"
-                  >
-                    <polygon
-                      points="0,0 400,0 400,6 382,16 364,5 346,15 325,4 304,17 283,6 262,15 240,5 218,16 196,4 175,15 152,5 130,17 108,6 86,14 64,4 42,16 20,5 0,13"
-                      fill="#ebd6ad"
-                    />
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Ink Well Puddles Selector (Organic Liquid Ink Blots right on Parchment — zero white pill boxes) */}
-            <div className="flex flex-wrap items-center justify-end gap-4 pt-2">
-              <div className="flex flex-wrap items-center gap-4 px-2 py-1">
-                <span className="font-hand text-xl text-[#4b3119]">Dip Inkwell:</span>
-                {INKS.map((ink, idx) => {
-                  const selected = inkIdx === idx;
-                  return (
-                    <button
-                      key={ink.id}
-                      type="button"
-                      onClick={() => setInkIdx(idx)}
-                      className={`inline-flex items-center gap-2 px-2.5 py-1 font-hand text-xl transition ${
-                        selected
-                          ? 'border-b-2 border-[#8f2419] font-bold text-[#20160f]'
-                          : 'text-[#55381f] hover:text-[#20160f]'
-                      }`}
-                    >
-                      {/* Irregular Hand-Inked Droplet Swatch */}
-                      <svg viewBox="0 0 24 24" className="h-5 w-5" style={{ filter: 'url(#ink-bleed)' }}>
+              {/* Hero Two-Column Layout: Printed Ink Typography (Left) + Physical Stacked Paper Swatch Deck (Right) */}
+              <div className="my-auto grid items-center gap-12 py-6 lg:grid-cols-12">
+                {/* Left Column: Letterpress Typography with Dry-Ink Brush Scribble Accents */}
+                <div className="lg:col-span-6">
+                  <h1 className="font-press text-5xl font-normal leading-[1.06] tracking-tight text-[#1c1611] sm:text-7xl">
+                    Uncoated rag,{' '}
+                    <br />
+                    <span className="relative inline-block italic text-[#8d261a] px-1">
+                      torn parchment
+                      {/* Printed Dry-Brush Crimson Ink Circle */}
+                      <svg
+                        viewBox="0 0 360 94"
+                        className="pointer-events-none absolute -inset-x-3 -inset-y-2 h-[calc(100%+16px)] w-[calc(100%+24px)]"
+                        fill="none"
+                        style={{ filter: 'url(#ink-bleed)' }}
+                      >
                         <path
-                          d="M12,3 C17,4 21,9 20,15 C19,20 13,22 8,20 C3,18 3,11 6,7 C8,4 10,3 12,3 Z"
-                          fill={ink.hex}
+                          d="M22,56 C6,24 72,8 188,12 C304,16 346,44 322,68 C294,88 58,86 26,58 C14,46 48,26 106,20"
+                          stroke="#8d261a"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
                         />
-                        {selected && (
-                          <circle
-                            cx="12"
-                            cy="12"
-                            r="10.5"
-                            fill="none"
-                            stroke="#8f2419"
-                            strokeWidth="1.6"
-                          />
-                        )}
                       </svg>
-                      <span>{ink.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+                    </span>{' '}
+                    <br />
+                    &amp;{' '}
+                    <span className="relative inline-block">
+                      ink scribbles
+                      {/* Expressive Dry Sumi-Ink Double Scribble Underline */}
+                      <svg
+                        viewBox="0 0 360 28"
+                        className="pointer-events-none absolute -bottom-3 left-0 h-5 w-full"
+                        fill="none"
+                        style={{ filter: 'url(#ink-bleed)' }}
+                      >
+                        <path
+                          d="M4,11 Q110,4 215,15 T354,9 M24,22 Q160,16 330,21"
+                          stroke="#1c1611"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </span>
+                    <br />
+                    on real paper.
+                  </h1>
 
-        {/* Ornamented Engraver's Scribe Divider Directly on the Continuous Parchment Scroll */}
-        <div className="relative z-10 mx-10 flex items-center gap-4 sm:mx-20">
-          <div className="h-px flex-1 bg-[#5b3b1e]/30" />
-          <span className="font-press text-2xl text-[#8f2419]">❦</span>
-          <div className="h-px flex-1 bg-[#5b3b1e]/30" />
-        </div>
-
-        {/* SECTION II: Vellum Specimens & Torn Folios directly on Parchment */}
-        <section id="folios" className="relative z-10 py-16 px-6 sm:pl-20 sm:pr-14 lg:py-20">
-          <div className="flex flex-col justify-between gap-5 border-b border-[#5b3b1e]/25 pb-8 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-hand text-2xl text-[#8f2419]">II. Archival Vellum &amp; Gall Pigments</p>
-              <h2 className="font-press mt-1 text-4xl font-normal italic tracking-tight text-[#20160f] sm:text-6xl">
-                Pressed folios of raw parchment &amp; soot.
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap gap-3 font-hand text-xl">
-              {(['ALL', 'COTTON', 'INK & PULP'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setStockFilter(cat)}
-                  className={`px-4 py-1.5 transition ${
-                    stockFilter === cat
-                      ? 'border-2 border-[#8f2419] bg-[#f6e8c9]/80 font-bold text-[#8f2419]'
-                      : 'border border-dashed border-[#5b3b1e]/40 text-[#4a3019] hover:border-[#8f2419]'
-                  }`}
-                  style={stockFilter === cat ? { filter: 'url(#ink-bleed)' } : undefined}
-                >
-                  {cat === 'ALL' ? 'All Folios' : cat === 'COTTON' ? 'Vellum & Cotton' : 'Gall & Soot Inks'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-12 grid gap-10 md:grid-cols-2">
-            {visibleStocks.map((stock, idx) => {
-              const isActive = activeStock.id === stock.id;
-              return (
-                <div
-                  key={stock.id}
-                  onClick={() => setActiveStock(stock)}
-                  className={`relative cursor-pointer border p-7 transition duration-300 ${
-                    isActive
-                      ? 'border-[#8f2419] bg-[#f5e7c8]/90 shadow-[0_20px_38px_rgba(24,14,6,0.26)]'
-                      : 'border-[#5b3b1e]/30 bg-[#efd9ae]/80 hover:-translate-y-1 hover:shadow-xl'
-                  }`}
-                  style={{
-                    transform: `rotate(${idx % 2 === 0 ? '-0.65deg' : '0.65deg'})`,
-                    boxShadow: isActive
-                      ? 'inset 0 0 32px rgba(130, 86, 40, 0.2), 0 20px 38px rgba(24,14,6,0.26)'
-                      : 'inset 0 0 26px rgba(130, 86, 40, 0.16), 0 10px 24px rgba(24,14,6,0.16)',
-                  }}
-                >
-                  <div className="pointer-events-none absolute -top-3 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-1 bg-[#cfb07a]/85 shadow-sm" />
-
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <span className="font-hand text-xl font-bold text-[#8f2419]">
-                        {stock.code} · {stock.weight}
-                      </span>
-                      <h3 className="font-press mt-0.5 text-3xl tracking-tight text-[#20160f]">
-                        {stock.name}
-                      </h3>
-                      <p className="font-hand text-lg text-[#664628]">{stock.origin}</p>
-                    </div>
-
-                    <div
-                      className="relative h-16 w-16 shrink-0 rotate-6 border border-[#4a3018]/35 shadow-sm"
-                      style={{ backgroundColor: stock.swatch }}
-                    >
-                      <span
-                        className="absolute left-2.5 top-3 h-2 w-2.5 rotate-12"
-                        style={{ backgroundColor: stock.fleckColor }}
-                      />
-                      <span
-                        className="absolute bottom-2.5 right-3 h-1.5 w-3 -rotate-45"
-                        style={{ backgroundColor: stock.fleckColor }}
-                      />
-                      <span
-                        className="absolute right-2.5 top-6 h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: stock.fleckColor }}
-                      />
-                    </div>
+                  {/* Subtle Static Ink Splatter Accent printed on margin */}
+                  <div className="mt-6 flex items-center gap-2 opacity-80">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#1c1611]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#8d261a]" />
+                    <span className="h-1 w-1 rounded-full bg-[#1c1611]" />
+                    <span className="ml-2 h-px w-24 bg-[#4a3723]/30" />
                   </div>
 
-                  <p className="font-hand mt-3 rotate-[-0.8deg] text-xl text-[#8f2419]">
-                    ~ “{stock.handNote}”
+                  <p className="font-literary mt-5 max-w-lg text-[21px] leading-relaxed text-[#392c1e]">
+                    Multi-weight cotton rag, translucent honey parchment, and recycled crumb boards layered with blind creases, torn fibers, and crisp mineral ink printing.
                   </p>
 
-                  <p className="font-literary mt-2 text-lg leading-relaxed text-[#362415]">
-                    {stock.body}
-                  </p>
-
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#5b3b1e]/20 pt-4">
-                    <div className="font-hand flex gap-3 text-lg text-[#4a3019]">
-                      <span>· {stock.absorbency}</span>
-                      <span>· {stock.dryTime}</span>
-                    </div>
+                  {/* Tactile Press Controls */}
+                  <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        scatterCounterRef.current += 1;
+                      }}
+                      className="inline-flex items-center gap-2 border border-[#1c1611] bg-[#8d261a] px-5 py-2.5 font-mono-spec text-xs font-bold uppercase tracking-wider text-[#f8f2e4] shadow-md transition hover:bg-[#701c12]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Scatter Paper Crumbs</span>
+                    </button>
 
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setKeptCount((c) => c + 1);
-                      }}
-                      className="inline-flex items-center gap-1.5 border border-[#20160f] bg-[#20160f] px-4 py-1.5 font-hand text-lg font-bold text-[#f5e7c8] transition hover:border-[#8f2419] hover:bg-[#8f2419]"
+                      onClick={cycleDeckSheet}
+                      className="inline-flex items-center gap-2 border border-[#4a3723]/55 bg-[#f8f2e4]/85 px-4 py-2.5 font-mono-spec text-xs font-semibold uppercase tracking-wider text-[#1c1611] transition hover:bg-white"
                     >
-                      <span>Keep Folio · ${stock.price}</span>
+                      <Layers className="h-3.5 w-3.5" />
+                      <span>Flip Sheet ({String(deckOrder[0] + 1).padStart(2, '0')} / 03)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('folios')?.scrollIntoView({ behavior: 'smooth' })}
+                      className="inline-flex items-center gap-1.5 border-b border-[#4a3723]/50 px-2 py-2 font-literary text-xl italic text-[#1c1611] transition hover:border-[#8d261a] hover:text-[#8d261a]"
+                    >
+                      <span>Inspect Stock</span>
+                      <ArrowDown className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
-              );
-            })}
+
+                {/* Right Column: Interactive Layered Stacked Physical Paper Sheets */}
+                <div className="lg:col-span-6" data-interactive="true">
+                  <div className="relative mx-auto h-[370px] max-w-[460px] select-none sm:h-[395px]">
+                    {deckOrder
+                      .slice()
+                      .reverse()
+                      .map((sheetIndex, visualRank) => {
+                        const sheet = HERO_DECK_SHEETS[sheetIndex];
+                        const depth = deckOrder.length - 1 - visualRank;
+                        const rotateDeg = depth === 0 ? 1.2 : depth === 1 ? -2.4 : 4.2;
+                        const translateX = depth * 12;
+                        const translateY = depth * 10;
+
+                        return (
+                          <div
+                            key={sheet.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={cycleDeckSheet}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                cycleDeckSheet();
+                              }
+                            }}
+                            className="group absolute inset-x-4 top-2 cursor-pointer border border-[#5a4227]/35 px-7 pb-9 pt-7 transition duration-500 ease-out"
+                            style={{
+                              backgroundColor: sheet.bg,
+                              zIndex: 10 + visualRank,
+                              transform: `translate(${translateX}px, ${translateY}px) rotate(${rotateDeg}deg)`,
+                              boxShadow:
+                                depth === 0
+                                  ? '0 24px 48px rgba(24,16,8,0.28), inset 0 0 36px rgba(130,96,52,0.16)'
+                                  : '0 14px 28px rgba(24,16,8,0.18)',
+                            }}
+                          >
+                            {/* Physical Texture Wash inside Each Stacked Paper Sheet */}
+                            <div
+                              className="pointer-events-none absolute inset-0 mix-blend-multiply"
+                              style={{
+                                opacity: sheet.grainOpacity,
+                                backgroundImage: 'url(/assets/parchment-grain.jpg)',
+                                backgroundSize: 'cover',
+                              }}
+                            />
+
+                            {/* Diagonal Paper Fold Crease across Sheet Corner */}
+                            <div
+                              className="pointer-events-none absolute right-0 top-0 h-16 w-16 opacity-35"
+                              style={{
+                                background:
+                                  'linear-gradient(225deg, rgba(84,60,32,0.25) 44%, rgba(255,255,255,0.5) 48%, transparent 54%)',
+                              }}
+                            />
+
+                            {/* Translucent Japanese Washi Tape Strip */}
+                            <div
+                              className="pointer-events-none absolute -top-3 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-2 shadow-sm"
+                              style={{ backgroundColor: sheet.tapeTone }}
+                            />
+
+                            <div className="relative z-10">
+                              <div className="flex items-center justify-between border-b border-[#4a3723]/20 pb-2.5 font-mono-spec text-[10px] uppercase tracking-[0.2em] text-[#8d261a]">
+                                <span>{sheet.code}</span>
+                                <span className="text-[#5d4731]">{sheet.specA}</span>
+                              </div>
+
+                              <h2 className="font-press mt-4 text-3xl text-[#1c1611] sm:text-4xl">
+                                {sheet.title}
+                              </h2>
+                              <p className="font-mono-spec mt-1 text-[11px] uppercase tracking-wider text-[#6d563c]">
+                                {sheet.origin}
+                              </p>
+
+                              {/* Printed Dry-Ink Brush Swatch inside Specimen Frame */}
+                              <div className="my-5 border border-[#4a3723]/20 bg-white/35 p-3.5">
+                                <svg
+                                  viewBox="0 0 320 44"
+                                  className="h-9 w-full"
+                                  fill="none"
+                                  style={{ filter: 'url(#ink-bleed)' }}
+                                >
+                                  <path
+                                    d="M6,26 C42,8 84,36 122,18 C156,2 192,34 238,16 C272,4 294,24 312,14"
+                                    stroke={sheet.inkBrushColor}
+                                    strokeWidth="4.2"
+                                    strokeLinecap="round"
+                                  />
+                                  <circle cx="298" cy="31" r="2.6" fill={sheet.inkBrushColor} />
+                                  <circle cx="16" cy="11" r="1.8" fill="#8d261a" />
+                                </svg>
+                              </div>
+
+                              <p className="font-literary text-lg leading-snug text-[#382b1e]">
+                                {sheet.excerpt}
+                              </p>
+
+                              <div className="mt-5 flex items-center justify-between pt-2 font-mono-spec text-[10px] uppercase tracking-widest text-[#5d4731]">
+                                <span>{sheet.specB}</span>
+                                <span className="text-[#8d261a] group-hover:underline">
+                                  Click sheet to cycle →
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Fractal Torn Bottom Paper Fiber Edge */}
+                            <div className="pointer-events-none absolute -bottom-2.5 left-0 right-0 h-3 overflow-hidden">
+                              <div
+                                className="h-5 w-full"
+                                style={{ backgroundColor: sheet.bg, filter: 'url(#paper-tear)' }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Clean Footer Anchor Inside Hero Sheet (shifted right of collapsed WM bottom-left pill) */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#4a3723]/15 pl-20 pt-4 font-mono-spec text-[10px] uppercase tracking-[0.2em] text-[#6d563c] sm:pl-24">
+                <span>100% Cotton Linter &amp; Unbleached Bast</span>
+                <span>Pressed Flat · pH Neutral</span>
+              </div>
+            </div>
+          </section>
+
+          {/* Horizontal Fold & Torn Seam Divider */}
+          <div className="relative z-10 mx-8 flex items-center gap-4 py-1 sm:mx-16">
+            <div className="h-px flex-1 bg-[#4a3723]/25" />
+            <span className="font-mono-spec text-[10px] uppercase tracking-[0.25em] text-[#8d261a]">
+              MILL FOLIO ARCHIVE
+            </span>
+            <div className="h-px flex-1 bg-[#4a3723]/25" />
           </div>
-        </section>
 
-        <div className="relative z-10 mx-10 flex items-center gap-4 sm:mx-20">
-          <div className="h-px flex-1 bg-[#5b3b1e]/30" />
-          <span className="font-press text-2xl text-[#8f2419]">❦</span>
-          <div className="h-px flex-1 bg-[#5b3b1e]/30" />
-        </div>
+          {/* SECTION II: Archival Paper Specimens & Deckled Swatch Cards */}
+          <section id="folios" className="relative z-10 px-6 py-16 sm:pl-16 sm:pr-14 lg:py-20">
+            <div className="flex flex-col justify-between gap-5 border-b border-[#4a3723]/20 pb-8 sm:flex-row sm:items-end">
+              <div>
+                <p className="font-mono-spec text-xs uppercase tracking-[0.24em] text-[#8d261a]">
+                  II. Archival Mill Stock &amp; Fiber Grains
+                </p>
+                <h2 className="font-press mt-2 text-4xl font-normal italic tracking-tight text-[#1c1611] sm:text-6xl">
+                  Raw rag, torn vellum &amp; pressed crumb board.
+                </h2>
+              </div>
 
-        {/* SECTION III: Folded Center Vellum Colophon & Molten Wax Seal Press */}
-        <section id="colophon" className="relative z-10 py-16 px-6 sm:pl-20 sm:pr-14 lg:py-20">
-          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5">
-              <p className="font-hand text-2xl text-[#8f2419]">III. Colophon &amp; Wax Signet</p>
-              <h2 className="font-press mt-1 text-4xl font-normal italic leading-tight text-[#20160f] sm:text-6xl">
-                Sign the scroll &amp; press the wax seal.
-              </h2>
-              <p className="font-literary mt-4 text-xl leading-relaxed text-[#362415]">
-                Selected specimen:{' '}
-                <strong className="font-semibold text-[#20160f]">{activeStock.name}</strong> ({activeStock.weight}). Choose a binding below and pen your colophon directly onto the folded vellum dispatch.
-              </p>
-
-              <div className="mt-7 space-y-3">
-                {EDITIONS.map((ed, idx) => (
+              <div className="flex flex-wrap gap-2 font-mono-spec text-[11px] uppercase tracking-wider">
+                {(['ALL', 'COTTON', 'INK & PULP'] as const).map((cat) => (
                   <button
-                    key={ed.id}
+                    key={cat}
                     type="button"
-                    onClick={() => setEditionIdx(idx)}
-                    className={`flex w-full items-center justify-between border px-4 py-3.5 text-left transition ${
-                      editionIdx === idx
-                        ? 'border-[#8f2419] bg-[#f6e8c9] shadow-md'
-                        : 'border-[#5b3b1e]/30 bg-[#e9d2a6]/65 text-[#4a3019] hover:bg-[#f5e7c8]'
+                    onClick={() => setStockFilter(cat)}
+                    className={`px-3.5 py-1.5 transition ${
+                      stockFilter === cat
+                        ? 'border border-[#8d261a] bg-[#8d261a] font-bold text-[#f8f2e4]'
+                        : 'border border-[#4a3723]/30 bg-[#f7f0e0]/70 text-[#4a3723] hover:bg-white'
                     }`}
                   >
-                    <div>
-                      <span className="font-press block text-xl text-[#20160f]">{ed.label}</span>
-                      <span className="font-hand text-lg text-[#664628]">{ed.spec}</span>
-                    </div>
-                    <span className="font-hand text-2xl font-bold text-[#8f2419]">{ed.price}</span>
+                    {cat === 'ALL' ? 'All Stock' : cat === 'COTTON' ? 'Cotton & Parchment' : 'Pulp & Carbon'}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Folded Center Parchment Letter with Real Shaded Wax Seal Medallion */}
-            <div className="lg:col-span-7">
-              <div
-                className="relative border border-[#5b3b1e]/40 bg-[#f6e7c5] p-8 shadow-[0_24px_48px_rgba(24,14,6,0.28)] sm:p-10"
-                style={{
-                  boxShadow:
-                    'inset 0 0 42px rgba(126, 82, 36, 0.25), 0 24px 48px rgba(24, 14, 6, 0.28)',
-                }}
-              >
-                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#5b3b1e]/10" />
+            <div className="mt-12 grid gap-9 md:grid-cols-2">
+              {visibleStocks.map((stock, idx) => {
+                const isActive = activeStock.id === stock.id;
+                return (
+                  <div
+                    key={stock.id}
+                    onClick={() => setActiveStock(stock)}
+                    className={`relative cursor-pointer border p-7 transition duration-300 ${
+                      isActive
+                        ? 'border-[#8d261a] bg-[#f9f3e6] shadow-[0_22px_40px_rgba(24,16,8,0.18)]'
+                        : 'border-[#4a3723]/25 bg-[#f4ecdb]/90 hover:-translate-y-1 hover:shadow-xl'
+                    }`}
+                    style={{
+                      transform: `rotate(${idx % 2 === 0 ? '-0.55deg' : '0.55deg'})`,
+                      boxShadow: isActive
+                        ? 'inset 0 0 28px rgba(130, 96, 52, 0.12), 0 22px 40px rgba(24,16,8,0.18)'
+                        : 'inset 0 0 20px rgba(130, 96, 52, 0.08), 0 8px 20px rgba(24,16,8,0.1)',
+                    }}
+                  >
+                    {/* Translucent Masking Tape Holding Specimen */}
+                    <div className="pointer-events-none absolute -top-3 left-1/2 h-5 w-24 -translate-x-1/2 -rotate-1 bg-[#d8c49b]/80 shadow-sm" />
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8f2419]/35 pb-3.5">
-                  <span className="font-hand text-xl font-bold text-[#8f2419]">
-                    DISPATCH PROOF · {activeStock.code}
-                  </span>
-                  <span className="font-hand text-2xl font-bold text-[#20160f]">
-                    {EDITIONS[editionIdx].price}
-                  </span>
-                </div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <span className="font-mono-spec text-[11px] font-bold tracking-[0.2em] text-[#8d261a]">
+                          {stock.code} · {stock.weight}
+                        </span>
+                        <h3 className="font-press mt-1 text-3xl text-[#1c1611]">{stock.name}</h3>
+                        <p className="font-mono-spec mt-0.5 text-[11px] uppercase tracking-wider text-[#6d563c]">
+                          {stock.origin}
+                        </p>
+                      </div>
 
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setWaxSealed(true);
-                    setKeptCount((c) => c + 1);
-                  }}
-                  className="mt-6 space-y-5"
-                >
-                  <div>
-                    <span className="font-hand block text-lg text-[#664628]">
-                      Handwritten Scroll Colophon:
-                    </span>
-                    <div
-                      className="mt-1"
-                      style={{
-                        backgroundImage:
-                          'repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, rgba(108, 72, 34, 0.16) 35px, rgba(108, 72, 34, 0.16) 36px)',
-                      }}
-                    >
-                      <textarea
-                        rows={3}
-                        value={letterBody}
-                        onChange={(e) => {
-                          setLetterBody(e.target.value);
-                          setWaxSealed(false);
+                      {/* Physical Torn Paper Swatch Chip with Pressed Fiber Flecks */}
+                      <div
+                        className="relative h-16 w-16 shrink-0 rotate-3 border border-[#4a3723]/30 shadow-sm"
+                        style={{ backgroundColor: stock.swatch }}
+                      >
+                        <span
+                          className="absolute left-2.5 top-3 h-2 w-2.5 rotate-12"
+                          style={{ backgroundColor: stock.fleckColor }}
+                        />
+                        <span
+                          className="absolute bottom-2.5 right-3 h-1.5 w-3 -rotate-45"
+                          style={{ backgroundColor: stock.fleckColor }}
+                        />
+                        <span
+                          className="absolute right-2.5 top-6 h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: stock.fleckColor }}
+                        />
+                      </div>
+                    </div>
+
+                    <p className="font-literary mt-4 text-lg italic text-[#8d261a]">
+                      “{stock.tagline}”
+                    </p>
+                    <p className="font-literary mt-1.5 text-lg leading-relaxed text-[#392c1e]">
+                      {stock.body}
+                    </p>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#4a3723]/15 pt-4">
+                      <div className="font-mono-spec flex gap-2 text-[10px] uppercase tracking-wider text-[#5d4731]">
+                        <span className="border border-[#4a3723]/20 px-2 py-0.5">{stock.finish}</span>
+                        <span className="border border-[#4a3723]/20 px-2 py-0.5">{stock.ph}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSavedCount((c) => c + 1);
                         }}
-                        className="font-hand w-full resize-none bg-transparent text-[26px] leading-[36px] text-[#20160f] outline-none"
-                      />
+                        className="inline-flex items-center gap-1.5 border border-[#1c1611] bg-[#1c1611] px-4 py-1.5 font-mono-spec text-[11px] font-bold uppercase tracking-wider text-[#f8f2e4] transition hover:border-[#8d261a] hover:bg-[#8d261a]"
+                      >
+                        <span>Save Sample · ${stock.price}</span>
+                      </button>
                     </div>
                   </div>
-
-                  <div>
-                    <span className="font-hand block text-lg text-[#664628]">Scribe Signature:</span>
-                    <input
-                      type="text"
-                      value={signature}
-                      onChange={(e) => {
-                        setSignature(e.target.value);
-                        setWaxSealed(false);
-                      }}
-                      className="font-cursive w-full border-b border-[#5b3b1e]/40 bg-transparent py-2 text-2xl text-[#3c2716] outline-none focus:border-[#8f2419]"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-2 border-2 border-[#20160f]/70 bg-[#8f2419] px-6 py-2.5 font-hand text-xl font-bold text-[#f7ecd5] shadow-md transition hover:bg-[#751b12]"
-                      style={{ filter: 'url(#ink-bleed)' }}
-                    >
-                      {waxSealed ? (
-                        <>
-                          <Check className="h-4 w-4" />
-                          <span>Molten Wax Signet Pressed</span>
-                        </>
-                      ) : (
-                        <span>Press Cinnabar Wax Seal</span>
-                      )}
-                    </button>
-
-                    {/* Realistic Radial-Lit Scalloped Cinnabar Wax Medallion */}
-                    <div
-                      className={`flex h-24 w-24 items-center justify-center rounded-full border-4 transition duration-500 ${
-                        waxSealed
-                          ? 'scale-100 rotate-[-8deg] border-[#6d170f] text-[#f9ebd0] shadow-[0_10px_22px_rgba(68,14,8,0.5)]'
-                          : 'scale-90 rotate-0 border-dashed border-[#5b3b1e]/35 text-[#5b3b1e]/45'
-                      }`}
-                      style={
-                        waxSealed
-                          ? {
-                              filter: 'url(#ink-bleed)',
-                              background:
-                                'radial-gradient(circle at 35% 30%, #b93629 0%, #8f2419 52%, #5c120b 100%)',
-                            }
-                          : undefined
-                      }
-                    >
-                      <span className="font-press text-center text-[11px] leading-tight tracking-widest uppercase">
-                        {waxSealed ? (
-                          <>
-                            SIGNET
-                            <br />
-                            № XVI
-                          </>
-                        ) : (
-                          <>
-                            UNSEALED
-                            <br />
-                            SCROLL
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </form>
-              </div>
+                );
+              })}
             </div>
+          </section>
+
+          <div className="relative z-10 mx-8 flex items-center gap-4 py-1 sm:mx-16">
+            <div className="h-px flex-1 bg-[#4a3723]/25" />
+            <span className="font-mono-spec text-[10px] uppercase tracking-[0.25em] text-[#8d261a]">
+              MILL SAMPLE DISPATCH
+            </span>
+            <div className="h-px flex-1 bg-[#4a3723]/25" />
           </div>
 
-          <footer className="mt-16 flex flex-col items-start justify-between gap-4 border-t border-[#5b3b1e]/25 pt-7 sm:flex-row sm:items-center">
-            <span className="font-hand text-2xl text-[#20160f]">
-              Hand-inscribed on aged vellum · Atelier Quill · Kyoto &amp; Montreal · Folio № 16
-            </span>
-            <button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="inline-flex items-center gap-1.5 border-b border-[#5b3b1e]/45 font-hand text-xl text-[#20160f] transition hover:border-[#8f2419] hover:text-[#8f2419]"
-            >
-              <span>Return to Ink Desk</span>
-              <ArrowUp className="h-4 w-4" />
-            </button>
-          </footer>
-        </section>
-      </main>
+          {/* SECTION III: Folded Center Sample Proof Ticket & Dry-Ink Rubber Stamp */}
+          <section id="dispatch" className="relative z-10 px-6 py-16 sm:pl-16 sm:pr-14 lg:py-20">
+            <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-5">
+                <p className="font-mono-spec text-xs uppercase tracking-[0.24em] text-[#8d261a]">
+                  III. Archival Proof &amp; Swatch Order
+                </p>
+                <h2 className="font-press mt-2 text-4xl font-normal italic leading-tight text-[#1c1611] sm:text-6xl">
+                  Request cut swatches &amp; torn packs.
+                </h2>
+                <p className="font-literary mt-4 text-xl leading-relaxed text-[#392c1e]">
+                  Active paper reference:{' '}
+                  <strong className="font-semibold text-[#1c1611]">{activeStock.name}</strong> ({activeStock.weight}). Select your swatch edition and stamp a dry-ink dispatch proof for mill fulfillment.
+                </p>
 
-      {/* Jagged Bottom Torn Parchment Edge resting on the dark desk */}
-      <div className="mx-auto max-w-[1380px] overflow-hidden leading-none">
-        <svg viewBox="0 0 1200 24" preserveAspectRatio="none" className="block h-6 w-full drop-shadow-[0_12px_16px_rgba(0,0,0,0.65)]">
-          <path
-            d="M0,0 L1200,0 L1200,10 L1162,21 L1120,7 L1076,22 L1035,8 L992,23 L946,9 L902,20 L858,6 L816,22 L772,9 L728,21 L682,7 L638,22 L594,8 L550,23 L508,9 L465,20 L420,6 L378,22 L334,10 L292,21 L246,7 L204,23 L160,8 L118,22 L76,6 L36,19 L0,10 Z"
-            fill="#d9bc8c"
+                <div className="mt-7 space-y-3">
+                  {EDITIONS.map((ed, idx) => (
+                    <button
+                      key={ed.id}
+                      type="button"
+                      onClick={() => setEditionIdx(idx)}
+                      className={`flex w-full items-center justify-between border px-4 py-3.5 text-left transition ${
+                        editionIdx === idx
+                          ? 'border-[#8d261a] bg-[#faf4e8] shadow-md'
+                          : 'border-[#4a3723]/25 bg-[#eee2ca]/80 text-[#3d2e1e] hover:bg-[#f8f2e4]'
+                      }`}
+                    >
+                      <div>
+                        <span className="font-press block text-xl text-[#1c1611]">{ed.label}</span>
+                        <span className="font-mono-spec text-[11px] uppercase tracking-wider text-[#6d563c]">
+                          {ed.spec}
+                        </span>
+                      </div>
+                      <span className="font-mono-spec text-sm font-bold text-[#8d261a]">{ed.price}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Crisp Printed Paper Mill Ticket (No Cursive Pen Field) */}
+              <div className="lg:col-span-7">
+                <div
+                  className="relative border border-[#4a3723]/35 bg-[#faf4e7] p-8 shadow-[0_24px_48px_rgba(24,16,8,0.2)] sm:p-10"
+                  style={{
+                    boxShadow:
+                      'inset 0 0 36px rgba(126, 92, 48, 0.14), 0 24px 48px rgba(24, 16, 8, 0.2)',
+                  }}
+                >
+                  {/* Folded Ticket Score Line */}
+                  <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[#4a3723]/10" />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8d261a]/30 pb-3.5">
+                    <span className="font-mono-spec text-xs font-bold uppercase tracking-[0.2em] text-[#8d261a]">
+                      DISPATCH TICKET // {activeStock.code}
+                    </span>
+                    <span className="font-mono-spec text-sm font-bold text-[#1c1611]">
+                      {EDITIONS[editionIdx].price}
+                    </span>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setStamped(true);
+                      setSavedCount((c) => c + 1);
+                    }}
+                    className="mt-6 space-y-5"
+                  >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <span className="font-mono-spec block text-[10px] uppercase tracking-[0.2em] text-[#6d563c]">
+                          Paper Edge &amp; Surface Finish
+                        </span>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {(['Raw Uncoated', 'Cold-Pressed Tooth', 'Deckle Tear'] as const).map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => {
+                                setFinishOption(opt);
+                                setStamped(false);
+                              }}
+                              className={`border px-2.5 py-1 font-mono-spec text-[10px] uppercase tracking-wider transition ${
+                                finishOption === opt
+                                  ? 'border-[#1c1611] bg-[#1c1611] text-[#f8f2e4]'
+                                  : 'border-[#4a3723]/25 bg-white/60 text-[#4a3723] hover:border-[#8d261a]'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <span className="font-mono-spec block text-[10px] uppercase tracking-[0.2em] text-[#6d563c]">
+                          Print Ink Impression
+                        </span>
+                        <div className="mt-2 flex gap-2">
+                          {(['Sumi Carbon', 'Cinnabar Red'] as const).map((inkName) => (
+                            <button
+                              key={inkName}
+                              type="button"
+                              onClick={() => {
+                                setInkPrintColor(inkName);
+                                setStamped(false);
+                              }}
+                              className={`border px-3 py-1 font-mono-spec text-[10px] uppercase tracking-wider transition ${
+                                inkPrintColor === inkName
+                                  ? 'border-[#8d261a] bg-[#8d261a] text-[#f8f2e4]'
+                                  : 'border-[#4a3723]/25 bg-white/60 text-[#4a3723] hover:border-[#8d261a]'
+                              }`}
+                            >
+                              {inkName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <label className="block">
+                      <span className="font-mono-spec block text-[10px] uppercase tracking-[0.2em] text-[#6d563c]">
+                        Letterpress Cover Imprint Code
+                      </span>
+                      <input
+                        type="text"
+                        value={imprintCode}
+                        onChange={(e) => {
+                          setImprintCode(e.target.value);
+                          setStamped(false);
+                        }}
+                        className="font-mono-spec mt-1.5 w-full border-b border-[#4a3723]/35 bg-transparent py-2 text-sm font-semibold uppercase tracking-widest text-[#1c1611] outline-none focus:border-[#8d261a]"
+                      />
+                    </label>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 pt-3">
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-2 border border-[#1c1611] bg-[#8d261a] px-6 py-2.5 font-mono-spec text-xs font-bold uppercase tracking-wider text-[#f8f2e4] shadow-md transition hover:bg-[#701c12]"
+                      >
+                        {stamped ? (
+                          <>
+                            <Check className="h-4 w-4" />
+                            <span>Archival Stamp Pressed</span>
+                          </>
+                        ) : (
+                          <span>Stamp Mill Proof Ticket</span>
+                        )}
+                      </button>
+
+                      {/* Crisp Printed Ink Rubber-Stamp Box */}
+                      <div
+                        className={`rotate-[-5deg] border-2 px-3.5 py-1.5 font-mono-spec text-[11px] font-bold uppercase tracking-[0.2em] transition duration-500 ${
+                          stamped
+                            ? 'scale-100 border-[#8d261a] text-[#8d261a] opacity-100'
+                            : 'scale-95 border-[#4a3723]/25 text-[#4a3723]/40 opacity-70'
+                        }`}
+                        style={stamped ? { filter: 'url(#ink-bleed)' } : undefined}
+                      >
+                        {stamped ? 'PROOFED · MILL № 16' : 'UNSTAMPED STOCK'}
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <footer className="mt-16 flex flex-col items-start justify-between gap-4 border-t border-[#4a3723]/20 pt-7 sm:flex-row sm:items-center">
+              <span className="font-press text-xl italic text-[#1c1611]">
+                Atelier Quill Paper Foundry · Kyoto &amp; Amalfi · Folio № 16
+              </span>
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="inline-flex items-center gap-1.5 border-b border-[#4a3723]/45 font-mono-spec text-xs uppercase tracking-wider text-[#1c1611] transition hover:border-[#8d261a] hover:text-[#8d261a]"
+              >
+                <span>Return to Top Sheet</span>
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+            </footer>
+          </section>
+        </main>
+
+        {/* Fractal Torn Bottom Paper Fiber Edge */}
+        <div className="relative z-20 -mt-2 h-6 overflow-hidden">
+          <div
+            className="mx-auto h-10 w-[104%] -translate-x-[2%] -translate-y-4 bg-[#e9ddc3]"
+            style={{ filter: 'url(#paper-tear)' }}
           />
-        </svg>
+        </div>
       </div>
     </div>
   );
