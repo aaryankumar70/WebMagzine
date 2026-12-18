@@ -77,6 +77,7 @@ const MOTIF_IMAGES: Partial<Record<PreviewMotif, string>> = {
   'zero-gravity': '/assets/zero-gravity-figure.png',
   'environment-3d': '/assets/editorial-object.jpg',
   'ink-paper': '/assets/parchment-grain.jpg',
+  'endless-road': '/assets/editorial-object.jpg',
 };
 
 function drawArtworkScene(
@@ -707,6 +708,120 @@ function drawArtworkScene(
       break;
     }
 
+    case 'endless-road': {
+      // Deep nocturnal cobalt sky & horizon light glow
+      const sky = ctx.createLinearGradient(0, 0, 0, artH);
+      sky.addColorStop(0, '#04081a');
+      sky.addColorStop(0.38, '#102a72');
+      sky.addColorStop(1, '#030612');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, artH);
+
+      const glow = ctx.createRadialGradient(w * 0.5, artH * 0.36, 12, w * 0.5, artH * 0.36, 260);
+      glow.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, artH);
+
+      // Perspective paved road corridor + glowing cyan/violet curbs + dashed gold lane stripes
+      const vpX = w * 0.5;
+      const vpY = artH * 0.37;
+      ctx.fillStyle = '#070c22';
+      ctx.beginPath();
+      ctx.moveTo(vpX - 52, vpY);
+      ctx.lineTo(vpX + 52, vpY);
+      ctx.lineTo(vpX + 340, artH);
+      ctx.lineTo(vpX - 340, artH);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(vpX - 52, vpY);
+      ctx.lineTo(vpX - 340, artH);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#a78bfa';
+      ctx.beginPath();
+      ctx.moveTo(vpX + 52, vpY);
+      ctx.lineTo(vpX + 340, artH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      for (const [dy, dh, dw] of [
+        [vpY + 26, 22, 4],
+        [vpY + 72, 34, 6],
+        [vpY + 138, 52, 8],
+        [vpY + 228, 76, 11],
+      ]) {
+        ctx.fillRect(vpX - dw * 0.5, dy, dw, dh);
+      }
+
+      // Flanking Left & Right Illuminated Boutique Shop Windows
+      const shopCards = [
+        { x: 64, y: artH * 0.25, pw: 268, ph: 330, accent: '#38bdf8', block: 'BLK 01 · WEST', name: 'Kinetic Labs', price: '$680', withImg: true },
+        { x: w - 332, y: artH * 0.28, pw: 268, ph: 315, accent: '#a78bfa', block: 'BLK 01 · EAST', name: 'Nordic Wave', price: '$890', withImg: false },
+      ];
+      for (const sc of shopCards) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.65)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = 'rgba(7, 13, 36, 0.94)';
+        roundRectPath(ctx, sc.x, sc.y, sc.pw, sc.ph, 18);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = sc.accent;
+        roundRectPath(ctx, sc.x + 12, sc.y + 12, sc.pw - 24, 6, 3);
+        ctx.fill();
+
+        ctx.fillStyle = sc.accent;
+        ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText(sc.block, sc.x + 18, sc.y + 44);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 22px "Space Grotesk", sans-serif';
+        ctx.fillText(sc.name, sc.x + 18, sc.y + 74);
+
+        roundRectPath(ctx, sc.x + 18, sc.y + 92, sc.pw - 36, 152, 12);
+        ctx.save();
+        ctx.clip();
+        if (sc.withImg && loadedMain) {
+          drawImageCover(ctx, loadedMain, sc.x + 18, sc.y + 92, sc.pw - 36, 152);
+        } else if (!sc.withImg && loadedAlt) {
+          drawImageCover(ctx, loadedAlt, sc.x + 18, sc.y + 92, sc.pw - 36, 152);
+        } else {
+          const shopGrad = ctx.createLinearGradient(sc.x, sc.y + 92, sc.x + sc.pw, sc.y + 244);
+          shopGrad.addColorStop(0, '#1e1b4b');
+          shopGrad.addColorStop(1, '#312e81');
+          ctx.fillStyle = shopGrad;
+          ctx.fillRect(sc.x + 18, sc.y + 92, sc.pw - 36, 152);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 16px "JetBrains Mono", monospace';
+        ctx.fillText(sc.price, sc.x + 18, sc.y + 282);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 13px "Space Grotesk", sans-serif';
+        ctx.fillText('INSPECT STORE →', sc.x + sc.pw - 132, sc.y + 282);
+        ctx.restore();
+      }
+
+      // Header badge above horizon
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '700 15px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('AVENUE № 17 · ENDLESS ROAD', w * 0.5, 62);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 40px "Space Grotesk", sans-serif';
+      ctx.fillText('Endless Sidewalk Shops', w * 0.5, 114);
+      ctx.textAlign = 'left';
+      break;
+    }
+
     default: {
       ctx.fillStyle = design.cardBg;
       ctx.fillRect(0, 0, w, artH);
@@ -788,7 +903,11 @@ export function createDesignCardTexture(
   const primarySrc = MOTIF_IMAGES[design.previewMotif];
   if (primarySrc) {
     const altSrc =
-      design.previewMotif === 'liquid-split' ? '/assets/lando-back.jpg' : undefined;
+      design.previewMotif === 'liquid-split'
+        ? '/assets/lando-back.jpg'
+        : design.previewMotif === 'endless-road'
+          ? '/assets/metalab-chrome.jpg'
+          : undefined;
 
     Promise.all([
       loadCachedImage(primarySrc),

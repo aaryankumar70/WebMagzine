@@ -23,6 +23,7 @@ export type PreviewMotif =
   | 'zero-gravity'
   | 'environment-3d'
   | 'ink-paper'
+  | 'endless-road'
   | 'editorial-default';
 
 export interface DesignSourceFile {
