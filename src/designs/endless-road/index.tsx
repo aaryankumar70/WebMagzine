@@ -12,7 +12,6 @@ import {
   Play,
   ShoppingBag,
   Sparkles,
-  Store,
   X,
 } from 'lucide-react';
 
@@ -210,7 +209,7 @@ const BLOCK_SPACING = 600;
 const Z_MIN = -2550;
 const FOCAL = 470;
 const ROAD_HALF_WORLD = 305;
-const SHOULDER_WORLD = 468;
+const SHOULDER_WORLD = 512;
 const GROUND_DROP_LOW = 232;
 const GROUND_DROP_HIGH = 305;
 
@@ -471,8 +470,8 @@ export default function EndlessRoadDesign() {
         el.style.opacity = alpha.toFixed(3);
       }
 
-      // 10 Flanking Smoked-Bronze & Travertine Luxury Boutiques
-      const mobileCompress = w < 768 ? 0.66 : 1;
+      // 10 Flanking Grounded Roadside Hoardings / Billboard Banners
+      const mobileCompress = w < 768 ? 0.62 : 1;
       for (let i = 0; i < ROAD_SHOPS.length; i++) {
         const el = shopElsRef.current[i];
         if (!el) continue;
@@ -480,18 +479,20 @@ export default function EndlessRoadDesign() {
         const baseZ = Z_MIN + shop.blockIndex * BLOCK_SPACING + shop.staggerZ;
         const z = wrapDepth(baseZ + travel);
         const p = FOCAL / Math.max(95, FOCAL - z);
-        const scale = Math.min(Math.max(p, 0.14), 1.3) * mobileCompress;
+        const scale = Math.min(Math.max(p, 0.14), 1.24) * mobileCompress;
         const sideSign = shop.side === 'left' ? -1 : 1;
         const groundY = horizonY + groundDrop * p;
-        const shoulderOffset = SHOULDER_WORLD * (w < 768 ? 0.62 : 1) * p;
+        const shoulderOffset = SHOULDER_WORLD * (w < 768 ? 0.6 : 1) * p;
         const centerX = vpX + sideSign * shoulderOffset;
 
         let alpha = 1;
         if (z < -2000) alpha = Math.max(0, (z - Z_MIN) / 550);
         else if (z > 90) alpha = Math.max(0, 1 - (z - 90) / 170);
 
-        const cantDeg = sideSign * (14 - Math.min(p, 1.1) * 4);
-        el.style.transform = `translate3d(${centerX.toFixed(1)}px, ${groundY.toFixed(1)}px, 0) translate(-50%, -94%) perspective(900px) rotateY(${cantDeg.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        const cantDeg = sideSign * (17 - Math.min(p, 1.1) * 5);
+        // Anchor exact bottom-center footing flush on the road shoulder plane
+        el.style.transform = `translate3d(${centerX.toFixed(1)}px, ${groundY.toFixed(1)}px, 0) translate(-50%, -100%) perspective(960px) rotateY(${cantDeg.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        el.style.transformOrigin = '50% 100%';
         el.style.opacity = alpha.toFixed(3);
         el.style.zIndex = String(Math.round(500 + z * 0.15));
         el.style.pointerEvents = alpha > 0.28 ? 'auto' : 'none';
@@ -725,7 +726,7 @@ export default function EndlessRoadDesign() {
           ))}
         </div>
 
-        {/* Left & Right Smoked-Bronze Luxury Boutique Vitrines */}
+        {/* Left & Right Grounded Roadside Highway Hoardings / Banners */}
         <div className="absolute inset-0 z-10 overflow-hidden">
           {ROAD_SHOPS.map((shop, idx) => (
             <div
@@ -752,53 +753,107 @@ export default function EndlessRoadDesign() {
                   setSelectedVariantIdx(0);
                 }
               }}
-              className="group absolute left-0 top-0 w-[274px] cursor-pointer overflow-hidden rounded-xl border border-[#e4be84]/25 bg-[#1b1410]/94 shadow-[0_32px_70px_rgba(8,4,2,0.72)] backdrop-blur-md transition-[border-color] duration-200 hover:border-[#e8c691]/70 will-change-transform"
+              className="group absolute left-0 top-0 flex w-[340px] cursor-pointer flex-col items-center will-change-transform"
             >
-              {/* Warm Illuminated Brass Canopy Strip */}
-              <div
-                className="h-1 w-full"
-                style={{
-                  backgroundColor: shop.accent,
-                  boxShadow: `0 0 18px ${shop.accent}99`,
-                }}
-              />
-
-              <div className="p-3.5">
-                <div className="flex items-center justify-between gap-2 font-mono-code text-[10px] uppercase tracking-[0.16em]">
-                  <span style={{ color: shop.accent }}>{shop.blockCode}</span>
-                  <span className="border border-[#e4be84]/20 px-1.5 py-0.5 text-[9px] text-[#d9c8b0]">
-                    {shop.category}
-                  </span>
-                </div>
-
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  <Store className="h-3 w-3 shrink-0 text-[#c9a87a]" />
-                  <p className="truncate font-serif-editorial text-lg leading-none text-[#fbf4e9]">
-                    {shop.shopName}
-                  </p>
-                </div>
-
-                {/* Recessed Luxury Display Vitrine */}
-                <div className="relative mt-2.5 h-32 w-full overflow-hidden rounded-lg border border-[#e4be84]/20 bg-[#120d0a]">
-                  <img
-                    src={shop.img}
-                    alt={shop.productName}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#16100c]/85 via-transparent to-[#f6d9ab]/5" />
-                  <span className="absolute bottom-2 left-2.5 rounded-sm border border-[#e4be84]/35 bg-[#18110d]/85 px-2 py-0.5 font-mono-code text-[10px] font-bold text-[#f6e3c1]">
-                    ${shop.price}
-                  </span>
-                  <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 rounded-sm bg-[#e8c691] px-2 py-0.5 text-[10px] font-bold text-[#18110d] transition group-hover:bg-[#f7e7ca]">
-                    Inspect <ArrowUpRight className="h-2.5 w-2.5" />
-                  </span>
-                </div>
-
-                <h3 className="mt-2.5 truncate text-xs font-semibold tracking-wide text-[#f6ede0]">
-                  {shop.productName}
-                </h3>
-                <p className="mt-0.5 truncate text-[11px] text-[#b9a58c]">{shop.edition}</p>
+              {/* Overhead Billboard Spotlight Sconce Arms */}
+              <div className="flex w-[260px] items-end justify-between px-4">
+                {[0, 1, 2].map((lamp) => (
+                  <div key={lamp} className="flex flex-col items-center">
+                    <span
+                      className="h-1.5 w-7 rounded-t-sm"
+                      style={{
+                        backgroundColor: shop.accent,
+                        boxShadow: `0 4px 16px ${shop.accent}`,
+                      }}
+                    />
+                    <span className="h-2.5 w-[2px] bg-[#3a2a1e]" />
+                  </div>
+                ))}
               </div>
+
+              {/* Wide Architectural Hoarding Frame with Side Thickness Bevel */}
+              <div
+                className={`relative h-[188px] w-full overflow-hidden rounded-[3px] border-[3px] border-[#261b13] bg-[#140e0a] ring-1 ring-[#e4be84]/45 shadow-[0_26px_64px_rgba(6,3,1,0.78)] transition duration-200 group-hover:ring-[#f4d7a4] ${
+                  shop.side === 'left' ? 'border-l-[7px] border-l-[#18100a]' : 'border-r-[7px] border-r-[#18100a]'
+                }`}
+              >
+                {/* Full-Bleed Campaign Poster Photography */}
+                <img
+                  src={shop.img}
+                  alt={shop.productName}
+                  className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+
+                {/* Warm Overhead Spotlight Wash + Editorial Bottom Scrim */}
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at 50% 0%, rgba(255,226,184,0.22) 0%, transparent 56%), linear-gradient(180deg, rgba(16,11,8,0.58) 0%, rgba(16,11,8,0.08) 42%, rgba(14,9,6,0.92) 100%)',
+                  }}
+                />
+
+                {/* Subtle Glowing Canopy Accent Trim */}
+                <div
+                  className="absolute inset-x-0 top-0 h-[3px]"
+                  style={{
+                    backgroundColor: shop.accent,
+                    boxShadow: `0 2px 14px ${shop.accent}`,
+                  }}
+                />
+
+                {/* Minimal Outdoor Billboard Campaign Typography */}
+                <div className="relative z-10 flex h-full flex-col justify-between p-4">
+                  <div className="flex items-center justify-between font-mono-code text-[10px] uppercase tracking-[0.22em]">
+                    <span className="text-[#f5dfba]" style={{ textShadow: '0 1px 6px rgba(0,0,0,0.85)' }}>
+                      {shop.blockCode} · {shop.category}
+                    </span>
+                    <span
+                      className="border-b border-[#e4be84]/70 pb-0.5 text-xs font-bold text-[#fbf4e9]"
+                      style={{ textShadow: '0 1px 6px rgba(0,0,0,0.9)' }}
+                    >
+                      ${shop.price}
+                    </span>
+                  </div>
+
+                  <div className="flex items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono-code text-[9px] uppercase tracking-[0.24em] text-[#e4be84]">
+                        {shop.shopName}
+                      </p>
+                      <h3 className="truncate font-serif-editorial text-2xl leading-tight text-[#fbf5ea] sm:text-[26px]">
+                        {shop.productName}
+                      </h3>
+                    </div>
+
+                    <span className="shrink-0 border-b border-[#e8c691] pb-0.5 font-mono-code text-[10px] font-bold uppercase tracking-[0.18em] text-[#f5dfba] transition group-hover:border-white group-hover:text-white">
+                      View →
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Twin Brushed-Bronze Structural Support Pylons + Cross-Tie + Ground Plinth */}
+              <div className="relative flex h-[76px] w-[206px] justify-between px-4">
+                <div
+                  className="h-full w-[9px] shadow-[inset_2px_0_3px_rgba(246,214,162,0.22)]"
+                  style={{
+                    background: 'linear-gradient(90deg, #16100b 0%, #3b2a1e 50%, #140d09 100%)',
+                  }}
+                />
+                {/* Structural Steel Crossbar Brace */}
+                <div className="pointer-events-none absolute inset-x-5 top-5 h-[3px] bg-[#2a1d14] opacity-90" />
+                <div
+                  className="h-full w-[9px] shadow-[inset_2px_0_3px_rgba(246,214,162,0.22)]"
+                  style={{
+                    background: 'linear-gradient(90deg, #16100b 0%, #3b2a1e 50%, #140d09 100%)',
+                  }}
+                />
+              </div>
+
+              {/* Grounded Concrete / Basalt Plinth Footing + Contact Shadow */}
+              <div className="h-[8px] w-[216px] rounded-t-[2px] border-t border-[#e4be84]/35 bg-[#1b140f] shadow-[0_6px_14px_rgba(0,0,0,0.9)]" />
+              <div className="h-[6px] w-[240px] rounded-full bg-black/65 blur-[4px]" />
             </div>
           ))}
         </div>

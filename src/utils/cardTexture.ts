@@ -776,55 +776,75 @@ function drawArtworkScene(
         ctx.fillRect(vpX - dw * 0.5, dy, dw, dh);
       }
 
-      // Flanking Left & Right Smoked-Bronze Luxury Boutique Vitrines
-      const shopCards = [
-        { x: 64, y: artH * 0.28, pw: 268, ph: 320, accent: '#f0c78e', block: '№ 02 · WEST', name: 'Solis Atelier', price: '$540', withImg: true },
-        { x: w - 332, y: artH * 0.3, pw: 268, ph: 308, accent: '#c9885b', block: '№ 02 · EAST', name: 'Kuro Apothecary', price: '$215', withImg: false },
+      // Flanking Left & Right Grounded Roadside Hoardings / Billboard Banners
+      const hoardings = [
+        { x: 44, y: artH * 0.34, pw: 344, ph: 190, accent: '#f0c78e', block: '№ 02 · WEST', house: 'SOLIS ATELIER', title: 'Travertine Arch Lamp', price: '$540', withImg: true },
+        { x: w - 388, y: artH * 0.36, pw: 344, ph: 186, accent: '#c9885b', block: '№ 02 · EAST', house: 'KURO APOTHECARY', title: 'Hinoki & Amber Flacon', price: '$215', withImg: false },
       ];
-      for (const sc of shopCards) {
+      for (const h of hoardings) {
         ctx.save();
-        ctx.shadowColor = 'rgba(8,4,2,0.72)';
-        ctx.shadowBlur = 26;
-        ctx.fillStyle = 'rgba(27, 20, 16, 0.94)';
-        roundRectPath(ctx, sc.x, sc.y, sc.pw, sc.ph, 16);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(228, 190, 132, 0.35)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        // Twin steel/bronze support pylons + grounded base plinth
+        const pLeft = h.x + h.pw * 0.24;
+        const pRight = h.x + h.pw * 0.76;
+        const pylonBot = h.y + h.ph + 78;
+        ctx.fillStyle = '#2a1d14';
+        ctx.fillRect(pLeft - 5, h.y + h.ph, 10, 78);
+        ctx.fillRect(pRight - 5, h.y + h.ph, 10, 78);
+        ctx.fillRect(pLeft, h.y + h.ph + 20, pRight - pLeft, 4);
+        ctx.fillStyle = '#18110c';
+        ctx.fillRect(h.x + h.pw * 0.16, pylonBot - 8, h.pw * 0.68, 10);
 
-        ctx.fillStyle = sc.accent;
-        roundRectPath(ctx, sc.x + 12, sc.y + 12, sc.pw - 24, 5, 2.5);
-        ctx.fill();
-
-        ctx.fillStyle = sc.accent;
-        ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillText(sc.block, sc.x + 18, sc.y + 42);
-        ctx.fillStyle = '#fbf4e9';
-        ctx.font = '400 28px "Instrument Serif", Georgia, serif';
-        ctx.fillText(sc.name, sc.x + 18, sc.y + 74);
-
-        roundRectPath(ctx, sc.x + 18, sc.y + 92, sc.pw - 36, 150, 10);
-        ctx.save();
-        ctx.clip();
-        if (sc.withImg && loadedMain) {
-          drawImageCover(ctx, loadedMain, sc.x + 18, sc.y + 92, sc.pw - 36, 150);
-        } else if (!sc.withImg && loadedAlt) {
-          drawImageCover(ctx, loadedAlt, sc.x + 18, sc.y + 92, sc.pw - 36, 150);
-        } else {
-          const shopGrad = ctx.createLinearGradient(sc.x, sc.y + 92, sc.x + sc.pw, sc.y + 242);
-          shopGrad.addColorStop(0, '#3a271c');
-          shopGrad.addColorStop(1, '#1f150f');
-          ctx.fillStyle = shopGrad;
-          ctx.fillRect(sc.x + 18, sc.y + 92, sc.pw - 36, 150);
+        // Overhead spotlight arms
+        ctx.fillStyle = h.accent;
+        for (const lx of [0.22, 0.5, 0.78]) {
+          ctx.fillRect(h.x + h.pw * lx - 14, h.y - 10, 28, 4);
         }
+
+        // Sharp widescreen hoarding poster frame
+        ctx.shadowColor = 'rgba(6,3,1,0.78)';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#140e0a';
+        ctx.fillRect(h.x, h.y, h.pw, h.ph);
+        ctx.strokeStyle = 'rgba(228, 190, 132, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(h.x, h.y, h.pw, h.ph);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(h.x + 2, h.y + 2, h.pw - 4, h.ph - 4);
+        ctx.clip();
+        if (h.withImg && loadedMain) {
+          drawImageCover(ctx, loadedMain, h.x, h.y, h.pw, h.ph);
+        } else if (!h.withImg && loadedAlt) {
+          drawImageCover(ctx, loadedAlt, h.x, h.y, h.pw, h.ph);
+        }
+        const scrim = ctx.createLinearGradient(0, h.y, 0, h.y + h.ph);
+        scrim.addColorStop(0, 'rgba(16,11,8,0.62)');
+        scrim.addColorStop(0.45, 'rgba(16,11,8,0.12)');
+        scrim.addColorStop(1, 'rgba(14,9,6,0.9)');
+        ctx.fillStyle = scrim;
+        ctx.fillRect(h.x, h.y, h.pw, h.ph);
         ctx.restore();
 
-        ctx.fillStyle = '#f6e3c1';
-        ctx.font = '700 16px "JetBrains Mono", monospace';
-        ctx.fillText(sc.price, sc.x + 18, sc.y + 278);
-        ctx.fillStyle = '#c8b398';
-        ctx.font = '500 12px "JetBrains Mono", monospace';
-        ctx.fillText('INSPECT →', sc.x + sc.pw - 98, sc.y + 278);
+        // Top glowing brass strip
+        ctx.fillStyle = h.accent;
+        ctx.fillRect(h.x, h.y, h.pw, 4);
+
+        // Billboard campaign typography
+        ctx.fillStyle = '#f5dfba';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText(h.block, h.x + 14, h.y + 26);
+        ctx.fillStyle = '#fbf4e9';
+        ctx.textAlign = 'right';
+        ctx.fillText(h.price, h.x + h.pw - 14, h.y + 26);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#e4be84';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText(h.house, h.x + 14, h.y + h.ph - 42);
+        ctx.fillStyle = '#fbf5ea';
+        ctx.font = '400 28px "Instrument Serif", Georgia, serif';
+        ctx.fillText(h.title, h.x + 14, h.y + h.ph - 15);
         ctx.restore();
       }
 
