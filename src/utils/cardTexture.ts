@@ -87,6 +87,7 @@ function drawArtworkScene(
   artH: number,
   loadedMain?: HTMLImageElement,
   loadedAlt?: HTMLImageElement,
+  loadedThird?: HTMLImageElement,
 ) {
   ctx.save();
   ctx.beginPath();
@@ -857,6 +858,28 @@ function drawArtworkScene(
       ctx.font = 'italic 54px "Instrument Serif", Georgia, serif';
       ctx.fillText('Endless Promenade', w * 0.5, 118);
       ctx.textAlign = 'left';
+
+      // Ground shadow + wet taillight reflections + GT coupe centered on highway
+      if (loadedThird) {
+        const carW = 240;
+        const carH = Math.round(carW * (loadedThird.naturalHeight / Math.max(1, loadedThird.naturalWidth)));
+        const carX = w * 0.5 - carW * 0.5;
+        const carY = artH - 18 - carH;
+
+        for (const side of [-0.33, 0.33]) {
+          const rx = w * 0.5 + carW * side;
+          const tg = ctx.createLinearGradient(rx, carY + carH - 8, rx, artH);
+          tg.addColorStop(0, 'rgba(235, 58, 36, 0.42)');
+          tg.addColorStop(1, 'rgba(186, 36, 22, 0)');
+          ctx.fillStyle = tg;
+          ctx.fillRect(rx - 22, carY + carH - 8, 44, artH - (carY + carH - 8));
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5, carY + carH - 4, carW * 0.52, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(loadedThird, carX, carY, carW, carH);
+      }
       break;
     }
 
@@ -889,13 +912,17 @@ export function createDesignCardTexture(
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = Math.min(maxAnisotropy, 16);
 
-  const renderCard = (mainImg?: HTMLImageElement, altImg?: HTMLImageElement) => {
+  const renderCard = (
+    mainImg?: HTMLImageElement,
+    altImg?: HTMLImageElement,
+    thirdImg?: HTMLImageElement,
+  ) => {
     ctx.clearRect(0, 0, width, height);
     roundRectPath(ctx, 4, 4, width - 8, height - 8, 28);
     ctx.save();
     ctx.clip();
 
-    drawArtworkScene(ctx, design, width, artHeight, mainImg, altImg);
+    drawArtworkScene(ctx, design, width, artHeight, mainImg, altImg, thirdImg);
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, artHeight, width, height - artHeight);
@@ -947,12 +974,16 @@ export function createDesignCardTexture(
           ? '/assets/via-solis-fragrance.jpg'
           : undefined;
 
+    const thirdSrc =
+      design.previewMotif === 'endless-road' ? '/assets/via-solis-car.png' : undefined;
+
     Promise.all([
       loadCachedImage(primarySrc),
       altSrc ? loadCachedImage(altSrc) : Promise.resolve(undefined),
+      thirdSrc ? loadCachedImage(thirdSrc) : Promise.resolve(undefined),
     ])
-      .then(([mainImg, altImg]) => {
-        renderCard(mainImg, altImg);
+      .then(([mainImg, altImg, thirdImg]) => {
+        renderCard(mainImg, altImg, thirdImg);
       })
       .catch(() => {
         // Keep synchronous fallback if image failed to load

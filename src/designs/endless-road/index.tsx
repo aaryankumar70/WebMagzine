@@ -220,17 +220,17 @@ function wrapDepth(val: number): number {
 export default function EndlessRoadDesign() {
   const stageRef = useRef<HTMLElement>(null);
   const dustCanvasRef = useRef<HTMLCanvasElement>(null);
+  const roadCanvasRef = useRef<HTMLCanvasElement>(null);
   const shopElsRef = useRef<Array<HTMLDivElement | null>>([]);
-  const dashElsRef = useRef<Array<HTMLDivElement | null>>([]);
-  const slabElsRef = useRef<Array<HTMLDivElement | null>>([]);
   const gateElsRef = useRef<Array<HTMLDivElement | null>>([]);
-  const leftCurbRef = useRef<SVGLineElement>(null);
-  const rightCurbRef = useRef<SVGLineElement>(null);
-  const roadPolyRef = useRef<SVGPolygonElement>(null);
+  const carWrapRef = useRef<HTMLDivElement>(null);
+  const brakeGlowRef = useRef<HTMLDivElement>(null);
   const odometerElRef = useRef<HTMLSpanElement>(null);
 
   const targetTravelRef = useRef(360);
   const currentTravelRef = useRef(360);
+  const targetSteerRef = useRef(0);
+  const currentSteerRef = useRef(0);
   const pitchMixRef = useRef(0);
   const isCruisingRef = useRef(false);
   const hoveredShopRef = useRef(false);
@@ -341,23 +341,61 @@ export default function EndlessRoadDesign() {
       }
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      if (modalOpenRef.current || window.scrollY > 40) return;
+      const normX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      targetSteerRef.current = normX * 52;
+    };
+
     window.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('touchstart', onTouchStart, { passive: true });
     stage.addEventListener('touchmove', onTouchMove, { passive: true });
+    stage.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
       window.removeEventListener('wheel', onWheel);
       stage.removeEventListener('touchstart', onTouchStart);
       stage.removeEventListener('touchmove', onTouchMove);
+      stage.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
 
-  // Core 60fps Endless Projection Loop
+  // Core 60fps Endless Projection Loop + Realistic Textured Asphalt Canvas & GT Coupe Lighting
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    const roadCanvas = roadCanvasRef.current;
+    if (!stage || !roadCanvas) return;
+    const rctx = roadCanvas.getContext('2d')!;
+
+    // Pre-bake mineral asphalt aggregate speckle tile once for authentic coarse surface texture
+    const noiseTile = document.createElement('canvas');
+    noiseTile.width = 180;
+    noiseTile.height = 180;
+    const nctx = noiseTile.getContext('2d')!;
+    for (let i = 0; i < 2400; i++) {
+      const nx = Math.random() * 180;
+      const ny = Math.random() * 180;
+      const bright = Math.random() > 0.55;
+      nctx.fillStyle = bright
+        ? `rgba(218, 186, 148, ${0.03 + Math.random() * 0.055})`
+        : `rgba(8, 5, 3, ${0.12 + Math.random() * 0.14})`;
+      nctx.fillRect(nx, ny, Math.random() * 1.8 + 0.6, Math.random() * 1.6 + 0.6);
+    }
+    const asphaltPattern = rctx.createPattern(noiseTile, 'repeat');
+
+    const resizeRoadCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const cw = stage.clientWidth || window.innerWidth;
+      const ch = stage.clientHeight || window.innerHeight;
+      roadCanvas.width = Math.round(cw * dpr);
+      roadCanvas.height = Math.round(ch * dpr);
+      rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeRoadCanvas();
+    window.addEventListener('resize', resizeRoadCanvas);
+
     let inView = true;
     const obs = new IntersectionObserver(
       (entries) => {
@@ -380,8 +418,13 @@ export default function EndlessRoadDesign() {
         targetTravelRef.current += dt * 155;
       }
 
+      const prevTravel = currentTravelRef.current;
       currentTravelRef.current += (targetTravelRef.current - currentTravelRef.current) * 0.1;
       const travel = currentTravelRef.current;
+      const speed = (travel - prevTravel) / Math.max(dt, 0.008);
+
+      currentSteerRef.current += (targetSteerRef.current - currentSteerRef.current) * 0.08;
+      const steerX = currentSteerRef.current;
 
       const w = stage.clientWidth || window.innerWidth;
       const h = stage.clientHeight || window.innerHeight;
@@ -389,84 +432,307 @@ export default function EndlessRoadDesign() {
       const horizonY = h * (0.45 - pitchMixRef.current * 0.08);
       const groundDrop = GROUND_DROP_LOW + pitchMixRef.current * (GROUND_DROP_HIGH - GROUND_DROP_LOW);
 
-      // Honed basalt promenade trapezoid & brushed champagne brass curbs
-      if (roadPolyRef.current && leftCurbRef.current && rightCurbRef.current) {
-        const pFar = FOCAL / (FOCAL - Z_MIN);
-        const topW = ROAD_HALF_WORLD * pFar;
-        const topY = horizonY + groundDrop * pFar;
-        const pBottom = Math.max(1.2, (h - horizonY) / groundDrop);
-        const botW = ROAD_HALF_WORLD * pBottom;
-        const lx1 = (vpX - topW).toFixed(1);
-        const rx1 = (vpX + topW).toFixed(1);
-        const lx2 = (vpX - botW).toFixed(1);
-        const rx2 = (vpX + botW).toFixed(1);
-        const ty = topY.toFixed(1);
-        roadPolyRef.current.setAttribute('points', `${lx1},${ty} ${rx1},${ty} ${rx2},${h} ${lx2},${h}`);
-        leftCurbRef.current.setAttribute('x1', lx1);
-        leftCurbRef.current.setAttribute('y1', ty);
-        leftCurbRef.current.setAttribute('x2', lx2);
-        leftCurbRef.current.setAttribute('y2', String(h));
-        rightCurbRef.current.setAttribute('x1', rx1);
-        rightCurbRef.current.setAttribute('y1', ty);
-        rightCurbRef.current.setAttribute('x2', rx2);
-        rightCurbRef.current.setAttribute('y2', String(h));
+      const pFar = FOCAL / (FOCAL - Z_MIN);
+      const topW = ROAD_HALF_WORLD * pFar;
+      const topY = horizonY + groundDrop * pFar;
+      const pBottom = Math.max(1.2, (h - horizonY) / groundDrop);
+      const botW = ROAD_HALF_WORLD * pBottom;
+      const lx1 = vpX - topW;
+      const rx1 = vpX + topW;
+      const lx2 = vpX - botW;
+      const rx2 = vpX + botW;
+
+      const carBaseY = h - 98;
+      const carX = vpX + steerX;
+      const carW = Math.min(286, w * 0.34);
+      const brakeIntensity = speed < -40 ? Math.min(1, Math.abs(speed) / 360) : 0;
+
+      // === RENDER PHOTOREALISTIC PERSPECTIVE ROAD & SIDEWALKS ===
+      rctx.clearRect(0, 0, w, h);
+
+      // 1. Paved dark stone sidewalks / outer shoulders grounding all hoarding plinths
+      const sidewalkGrad = rctx.createLinearGradient(0, topY, 0, h);
+      sidewalkGrad.addColorStop(0, '#36231a');
+      sidewalkGrad.addColorStop(0.28, '#1e1612');
+      sidewalkGrad.addColorStop(1, '#0e0a08');
+      rctx.fillStyle = sidewalkGrad;
+      rctx.fillRect(0, topY, w, h - topY);
+
+      if (asphaltPattern) {
+        rctx.save();
+        rctx.globalAlpha = 0.35;
+        rctx.fillStyle = asphaltPattern;
+        rctx.fillRect(0, topY, w, h - topY);
+        rctx.restore();
       }
 
-      // 12 Receding Travertine / Basalt Paving Cross-Seams across the road
-      for (let i = 0; i < 12; i++) {
-        const el = slabElsRef.current[i];
-        if (!el) continue;
-        const baseZ = -2550 + i * (LOOP_SPAN / 12);
-        const z = wrapDepth(baseZ + travel);
+      // Subtle recessed sidewalk slab seams fading smoothly toward the dusk horizon
+      rctx.lineWidth = 1;
+      for (let i = 0; i < 9; i++) {
+        const z = wrapDepth(-2550 + i * (LOOP_SPAN / 9) + travel);
         const p = FOCAL / Math.max(85, FOCAL - z);
-        const y = horizonY + groundDrop * p;
-        const slabHalfW = ROAD_HALF_WORLD * p;
-        let alpha = 0.24;
-        if (z < -2150) alpha = Math.max(0, (z - -2550) / 400) * 0.24;
-        if (z > 240) alpha = Math.max(0, 1 - (z - 240) / 140) * 0.24;
-
-        el.style.transform = `translate3d(${(vpX - slabHalfW).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-        el.style.width = `${(slabHalfW * 2).toFixed(1)}px`;
-        el.style.opacity = alpha.toFixed(3);
+        const sy = horizonY + groundDrop * p;
+        const distFade = Math.min(1, Math.max(0, (sy - topY) / Math.max(40, (h - topY) * 0.42)));
+        const sa = (z > 240 ? Math.max(0, 1 - (z - 240) / 140) : 1) * distFade;
+        if (sa <= 0.02) continue;
+        rctx.strokeStyle = `rgba(210, 174, 128, ${(0.06 * sa).toFixed(3)})`;
+        rctx.beginPath();
+        rctx.moveTo(0, sy);
+        rctx.lineTo(w, sy);
+        rctx.stroke();
       }
 
-      // 14 Endless Recessed Brass Center Markers
+      // 2. Clipped textured wet-honed asphalt highway corridor
+      rctx.save();
+      rctx.beginPath();
+      rctx.moveTo(lx1, topY);
+      rctx.lineTo(rx1, topY);
+      rctx.lineTo(rx2, h);
+      rctx.lineTo(lx2, h);
+      rctx.closePath();
+      rctx.clip();
+
+      const roadGrad = rctx.createLinearGradient(0, topY, 0, h);
+      roadGrad.addColorStop(0, '#6a412c');
+      roadGrad.addColorStop(0.18, '#30221c');
+      roadGrad.addColorStop(0.55, '#1b1512');
+      roadGrad.addColorStop(1, '#100c09');
+      rctx.fillStyle = roadGrad;
+      rctx.fillRect(lx2, topY, rx2 - lx2, h - topY);
+
+      if (asphaltPattern) {
+        rctx.globalAlpha = 0.6;
+        rctx.fillStyle = asphaltPattern;
+        rctx.fillRect(lx2, topY, rx2 - lx2, h - topY);
+        rctx.globalAlpha = 1;
+      }
+
+      // Twin darker polished tire-wear tracks (wheel ruts) on both left & right sides of center
+      for (const trackFrac of [-0.46, -0.22, 0.22, 0.46]) {
+        const tx1 = vpX + topW * trackFrac;
+        const tx2 = vpX + botW * trackFrac;
+        rctx.strokeStyle = 'rgba(6, 4, 2, 0.34)';
+        rctx.lineWidth = 26;
+        rctx.beginPath();
+        rctx.moveTo(tx1, topY);
+        rctx.lineTo(tx2, h);
+        rctx.stroke();
+      }
+
+      // Shimmering sunset specular sheen down the center wet asphalt
+      const sunReflect = rctx.createLinearGradient(vpX, topY, vpX, h);
+      sunReflect.addColorStop(0, 'rgba(255, 224, 178, 0.45)');
+      sunReflect.addColorStop(0.42, 'rgba(222, 152, 96, 0.14)');
+      sunReflect.addColorStop(1, 'rgba(222, 152, 96, 0)');
+      rctx.fillStyle = sunReflect;
+      rctx.beginPath();
+      rctx.moveTo(vpX - topW * 0.48, topY);
+      rctx.lineTo(vpX + topW * 0.48, topY);
+      rctx.lineTo(vpX + botW * 0.24, h);
+      rctx.lineTo(vpX - botW * 0.24, h);
+      rctx.closePath();
+      rctx.fill();
+
+      // Warm curbside streetlamp illumination pools synced with bronze colonnade portals
+      for (let i = 0; i < 6; i++) {
+        const z = wrapDepth(-2400 + i * (LOOP_SPAN / 6) + travel);
+        const p = FOCAL / Math.max(95, FOCAL - z);
+        const py = horizonY + groundDrop * p;
+        const alpha = z < -2100 ? Math.max(0, (z + 2550) / 450) : z > 100 ? Math.max(0, 1 - (z - 100) / 140) : 1;
+        for (const side of [-1, 1]) {
+          const px = vpX + side * ROAD_HALF_WORLD * 0.78 * p;
+          const rx = Math.max(12, 95 * p);
+          const ry = Math.max(4, 24 * p);
+          const pool = rctx.createRadialGradient(px, py, 0, px, py, rx);
+          pool.addColorStop(0, `rgba(248, 202, 138, ${(0.18 * alpha).toFixed(3)})`);
+          pool.addColorStop(1, 'rgba(248, 202, 138, 0)');
+          rctx.fillStyle = pool;
+          rctx.beginPath();
+          rctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+          rctx.fill();
+        }
+      }
+
+      // Faint receding asphalt paving seams across highway width
+      for (let i = 0; i < 12; i++) {
+        const z = wrapDepth(-2550 + i * (LOOP_SPAN / 12) + travel);
+        const p = FOCAL / Math.max(85, FOCAL - z);
+        const sy = horizonY + groundDrop * p;
+        const hw = ROAD_HALF_WORLD * p;
+        const alpha = z < -2150 ? Math.max(0, (z + 2550) / 400) : z > 240 ? Math.max(0, 1 - (z - 240) / 140) : 1;
+        rctx.strokeStyle = `rgba(232, 198, 145, ${(0.14 * alpha).toFixed(3)})`;
+        rctx.lineWidth = Math.max(0.6, 1.1 * p);
+        rctx.beginPath();
+        rctx.moveTo(vpX - hw, sy);
+        rctx.lineTo(vpX + hw, sy);
+        rctx.stroke();
+      }
+
+      // Weathered painted outer fog lines (solid warm-ivory shoulder markings)
+      rctx.strokeStyle = 'rgba(242, 224, 192, 0.48)';
+      rctx.lineWidth = 2.6;
+      for (const side of [-0.88, 0.88]) {
+        rctx.beginPath();
+        rctx.moveTo(vpX + topW * side, topY);
+        rctx.lineTo(vpX + botW * side, h);
+        rctx.stroke();
+      }
+
+      // Foreshortened trapezoidal amber-brass center lane dashes + reflective cat's-eye studs
       for (let i = 0; i < 14; i++) {
-        const el = dashElsRef.current[i];
-        if (!el) continue;
-        const baseZ = -2550 + i * (LOOP_SPAN / 14);
-        const z = wrapDepth(baseZ + travel);
-        const p = FOCAL / Math.max(80, FOCAL - z);
-        const y = horizonY + groundDrop * p;
-        const dashW = Math.max(2, 8 * p);
-        const dashH = Math.max(5, 48 * p);
-        let alpha = 0.78;
-        if (z < -2150) alpha = Math.max(0, (z - -2550) / 400) * 0.78;
-        if (z > 240) alpha = Math.max(0, 1 - (z - 240) / 140) * 0.78;
+        const z0 = wrapDepth(-2550 + i * (LOOP_SPAN / 14) + travel);
+        const z1 = Math.min(390, z0 + 96);
+        if (z1 <= z0 + 4) continue;
+        const p0 = FOCAL / Math.max(80, FOCAL - z0);
+        const p1 = FOCAL / Math.max(80, FOCAL - z1);
+        const y0 = horizonY + groundDrop * p0;
+        const y1 = horizonY + groundDrop * p1;
+        const hw0 = Math.max(1.2, 4.4 * p0);
+        const hw1 = Math.max(1.5, 4.4 * p1);
+        const alpha = z0 < -2150 ? Math.max(0, (z0 + 2550) / 400) : z0 > 240 ? Math.max(0, 1 - (z0 - 240) / 140) : 1;
 
-        el.style.transform = `translate3d(${(vpX - dashW * 0.5).toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-        el.style.width = `${dashW.toFixed(1)}px`;
-        el.style.height = `${dashH.toFixed(1)}px`;
-        el.style.opacity = alpha.toFixed(3);
+        rctx.fillStyle = `rgba(232, 192, 128, ${(0.82 * alpha).toFixed(3)})`;
+        rctx.beginPath();
+        rctx.moveTo(vpX - hw0, y0);
+        rctx.lineTo(vpX + hw0, y0);
+        rctx.lineTo(vpX + hw1, y1);
+        rctx.lineTo(vpX - hw1, y1);
+        rctx.closePath();
+        rctx.fill();
+
+        // Tiny recessed brass cat's-eye reflector glint
+        rctx.fillStyle = `rgba(255, 240, 200, ${(0.65 * alpha).toFixed(3)})`;
+        rctx.beginPath();
+        rctx.arc(vpX, y0 + 2, Math.max(0.8, 1.8 * p0), 0, Math.PI * 2);
+        rctx.fill();
       }
 
-      // 6 Architectural Bronze Colonnade Portals
+      // Car Twin Forward Headlight Beams sweeping ahead onto the wet asphalt
+      for (const offset of [-0.34, 0.34]) {
+        const bx = carX + carW * offset;
+        const by = carBaseY - 18;
+        const beamGrad = rctx.createLinearGradient(bx, by, vpX + offset * 48, topY + 26);
+        beamGrad.addColorStop(0, 'rgba(255, 232, 186, 0.24)');
+        beamGrad.addColorStop(0.5, 'rgba(255, 214, 156, 0.08)');
+        beamGrad.addColorStop(1, 'rgba(255, 214, 156, 0)');
+        rctx.fillStyle = beamGrad;
+        rctx.beginPath();
+        rctx.moveTo(bx - 16, by);
+        rctx.lineTo(bx + 16, by);
+        rctx.lineTo(vpX + offset * 120 + 46, topY + 42);
+        rctx.lineTo(vpX + offset * 120 - 46, topY + 42);
+        rctx.closePath();
+        rctx.fill();
+      }
+
+      // Grounded Contact Shadow Directly Under GT Coupe Diffuser & Both Rear Tires
+      const shadowGrad = rctx.createRadialGradient(carX, carBaseY - 4, 16, carX, carBaseY - 4, carW * 0.56);
+      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
+      shadowGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.52)');
+      shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      rctx.fillStyle = shadowGrad;
+      rctx.beginPath();
+      rctx.ellipse(carX, carBaseY - 4, carW * 0.56, 20, 0, 0, Math.PI * 2);
+      rctx.fill();
+
+      // Crisp dark rubber contact patches anchoring left & right rear tires flush to wet asphalt
+      rctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+      for (const side of [-0.405, 0.405]) {
+        rctx.beginPath();
+        rctx.ellipse(carX + carW * side, carBaseY - 1, carW * 0.115, 7, 0, 0, Math.PI * 2);
+        rctx.fill();
+      }
+
+      // Soft Feathered Wet-Asphalt Crimson Taillight Reflections & Shimmer Streaks
+      const tailAlpha = 0.28 + brakeIntensity * 0.34;
+      for (const side of [-0.36, 0.36]) {
+        const tx = carX + carW * side;
+        const rx = carW * 0.17;
+        const refH = Math.max(46, h - carBaseY + 18);
+        rctx.save();
+        rctx.translate(tx, carBaseY + refH * 0.36);
+        rctx.scale(1, refH / (rx * 1.45));
+        const glow = rctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+        glow.addColorStop(0, `rgba(255, 68, 42, ${tailAlpha.toFixed(3)})`);
+        glow.addColorStop(0.42, `rgba(202, 38, 24, ${(tailAlpha * 0.55).toFixed(3)})`);
+        glow.addColorStop(1, 'rgba(180, 28, 18, 0)');
+        rctx.fillStyle = glow;
+        rctx.beginPath();
+        rctx.arc(0, 0, rx, 0, Math.PI * 2);
+        rctx.fill();
+        rctx.restore();
+      }
+      // Faint wide center taillight bar reflection smeared across damp basalt grain
+      const midRef = rctx.createLinearGradient(carX, carBaseY + 2, carX, Math.min(h, carBaseY + 86));
+      midRef.addColorStop(0, `rgba(220, 56, 36, ${(0.16 + brakeIntensity * 0.2).toFixed(3)})`);
+      midRef.addColorStop(1, 'rgba(180, 32, 20, 0)');
+      rctx.fillStyle = midRef;
+      rctx.beginPath();
+      rctx.ellipse(carX, carBaseY + 28, carW * 0.36, 32, 0, 0, Math.PI * 2);
+      rctx.fill();
+
+      rctx.restore();
+
+      // 3. Raised 3D Kerbstone Curbs & Brushed Champagne-Brass Side Gutter Strips
+      rctx.strokeStyle = 'rgba(72, 52, 38, 0.85)';
+      rctx.lineWidth = 7;
+      rctx.beginPath();
+      rctx.moveTo(lx1 - 3, topY);
+      rctx.lineTo(lx2 - 3, h);
+      rctx.moveTo(rx1 + 3, topY);
+      rctx.lineTo(rx2 + 3, h);
+      rctx.stroke();
+
+      rctx.strokeStyle = 'rgba(228, 190, 132, 0.86)';
+      rctx.lineWidth = 2.2;
+      rctx.beginPath();
+      rctx.moveTo(lx1, topY);
+      rctx.lineTo(lx2, h);
+      rctx.stroke();
+
+      rctx.strokeStyle = 'rgba(214, 159, 112, 0.86)';
+      rctx.beginPath();
+      rctx.moveTo(rx1, topY);
+      rctx.lineTo(rx2, h);
+      rctx.stroke();
+
+      // 4. Atmospheric Golden-Hour Horizon Fog blending far asphalt & sidewalks smoothly into dusk sky
+      const horizonFog = rctx.createLinearGradient(0, topY - 8, 0, topY + 96);
+      horizonFog.addColorStop(0, 'rgba(196, 122, 82, 0.58)');
+      horizonFog.addColorStop(0.35, 'rgba(116, 68, 48, 0.22)');
+      horizonFog.addColorStop(1, 'rgba(24, 16, 12, 0)');
+      rctx.fillStyle = horizonFog;
+      rctx.fillRect(0, topY - 8, w, 104);
+
+      // Update GT Coupe chassis position, lane-steer lean & road suspension bounce
+      if (carWrapRef.current) {
+        const speedMag = Math.min(1, Math.abs(speed) / 260);
+        const bounce = Math.sin(now * 0.022) * 1.15 * speedMag;
+        const steerDeg = steerX * 0.032;
+        carWrapRef.current.style.width = `${carW.toFixed(1)}px`;
+        carWrapRef.current.style.transform = `translate3d(${carX.toFixed(1)}px, ${(carBaseY + bounce).toFixed(1)}px, 0) translate(-50%, -100%) rotate(${steerDeg.toFixed(2)}deg)`;
+      }
+      if (brakeGlowRef.current) {
+        brakeGlowRef.current.style.opacity = (0.42 + brakeIntensity * 0.56).toFixed(3);
+      }
+
+      // 6 Pairs of Slender Boulevard Bronze Streetlamp Standards flanking the highway (no boxy horizon frame)
       for (let i = 0; i < 6; i++) {
         const el = gateElsRef.current[i];
         if (!el) continue;
         const baseZ = -2400 + i * (LOOP_SPAN / 6);
         const z = wrapDepth(baseZ + travel);
         const p = FOCAL / Math.max(95, FOCAL - z);
-        const halfSpan = Math.min(w * 0.82, 380 * p);
+        const halfSpan = Math.min(w * 0.62, 318 * p);
         const botY = horizonY + groundDrop * p;
-        const archH = Math.max(36, 250 * p);
-        let alpha = 0.42;
-        if (z < -2100) alpha = Math.max(0, (z - -2550) / 450) * 0.42;
-        if (z > 100) alpha = Math.max(0, 1 - (z - 100) / 140) * 0.42;
+        const poleH = Math.max(30, 215 * p);
+        let alpha = 0.72;
+        if (z < -2050) alpha = Math.max(0, (z - -2550) / 500) * 0.72;
+        if (z > 100) alpha = Math.max(0, 1 - (z - 100) / 140) * 0.72;
 
-        el.style.transform = `translate3d(${(vpX - halfSpan).toFixed(1)}px, ${(botY - archH).toFixed(1)}px, 0)`;
+        el.style.transform = `translate3d(${(vpX - halfSpan).toFixed(1)}px, ${(botY - poleH).toFixed(1)}px, 0)`;
         el.style.width = `${(halfSpan * 2).toFixed(1)}px`;
-        el.style.height = `${archH.toFixed(1)}px`;
+        el.style.height = `${poleH.toFixed(1)}px`;
         el.style.opacity = alpha.toFixed(3);
       }
 
@@ -508,6 +774,7 @@ export default function EndlessRoadDesign() {
     return () => {
       cancelAnimationFrame(rafId);
       obs.disconnect();
+      window.removeEventListener('resize', resizeRoadCanvas);
     };
   }, []);
 
@@ -669,35 +936,13 @@ export default function EndlessRoadDesign() {
           </h1>
         </div>
 
-        {/* Continuous Honed Basalt Road Surface & Brushed Champagne-Brass Curbs */}
-        <svg className="pointer-events-none absolute inset-0 z-[2] h-full w-full">
-          <defs>
-            <linearGradient id="promenadeStone" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6c432c" stopOpacity="0.9" />
-              <stop offset="22%" stopColor="#2e211b" stopOpacity="0.96" />
-              <stop offset="68%" stopColor="#1b1410" stopOpacity="1" />
-              <stop offset="100%" stopColor="#100b08" stopOpacity="1" />
-            </linearGradient>
-          </defs>
-          <polygon ref={roadPolyRef} fill="url(#promenadeStone)" />
-          <line ref={leftCurbRef} stroke="#e4be84" strokeWidth="2.4" strokeOpacity="0.82" />
-          <line ref={rightCurbRef} stroke="#d69f70" strokeWidth="2.4" strokeOpacity="0.82" />
-        </svg>
+        {/* Photorealistic Wet-Honed Asphalt Highway, Sidewalks, Kerbstones & Car Reflections Canvas */}
+        <canvas
+          ref={roadCanvasRef}
+          className="pointer-events-none absolute inset-0 z-[2] h-full w-full"
+        />
 
-        {/* Horizontal Receding Stone Paving Slab Joints */}
-        <div className="pointer-events-none absolute inset-0 z-[3] overflow-hidden">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                slabElsRef.current[i] = el;
-              }}
-              className="absolute left-0 top-0 h-px bg-gradient-to-r from-transparent via-[#e8c691]/60 to-transparent will-change-transform"
-            />
-          ))}
-        </div>
-
-        {/* Architectural Bronze Colonnade Light Portals */}
+        {/* Slender Roadside Bronze Streetlamp Standards with Warm Amber Luminaires */}
         <div className="pointer-events-none absolute inset-0 z-[3] overflow-hidden">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
@@ -705,29 +950,50 @@ export default function EndlessRoadDesign() {
               ref={(el) => {
                 gateElsRef.current[i] = el;
               }}
-              className="absolute left-0 top-0 rounded-t-2xl border-x border-t border-[#e4be84]/30 will-change-transform"
-              style={{
-                boxShadow: 'inset 0 2px 18px rgba(242, 189, 128, 0.16)',
-              }}
-            />
+              className="absolute left-0 top-0 will-change-transform"
+            >
+              {/* Left Lamp Standard */}
+              <div className="absolute bottom-0 left-0 top-0 w-[1.5px] bg-gradient-to-t from-[#3a281d]/70 via-[#a88255]/55 to-[#e4be84]/85" />
+              <div className="absolute left-0 top-0 h-[1.5px] w-4 bg-[#e4be84]/80" />
+              <div className="absolute left-3.5 top-[-2px] h-1.5 w-2.5 rounded-full bg-[#ffe6b8] shadow-[0_0_12px_4px_rgba(248,196,118,0.65)]" />
+              {/* Right Lamp Standard */}
+              <div className="absolute bottom-0 right-0 top-0 w-[1.5px] bg-gradient-to-t from-[#3a281d]/70 via-[#a88255]/55 to-[#e4be84]/85" />
+              <div className="absolute right-0 top-0 h-[1.5px] w-4 bg-[#e4be84]/80" />
+              <div className="absolute right-3.5 top-[-2px] h-1.5 w-2.5 rounded-full bg-[#ffe6b8] shadow-[0_0_12px_4px_rgba(248,196,118,0.65)]" />
+            </div>
           ))}
         </div>
 
-        {/* Recessed Brass Boulevard Center Markers */}
-        <div className="pointer-events-none absolute inset-0 z-[4] overflow-hidden">
-          {Array.from({ length: 14 }).map((_, i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                dashElsRef.current[i] = el;
-              }}
-              className="absolute left-0 top-0 rounded-full bg-gradient-to-b from-[#f6d9ab] via-[#d99d66] to-[#8f5b38] will-change-transform"
-            />
-          ))}
-        </div>
-
-        {/* Left & Right Grounded Roadside Highway Hoardings / Banners */}
+        {/* Left & Right Grounded Roadside Highway Hoardings / Banners + GT Coupe sharing exact z-index depth */}
         <div className="absolute inset-0 z-10 overflow-hidden">
+          {/* Rear-View Luxury GT Coupe Cruising Down the Sunset Highway */}
+          <div
+            ref={carWrapRef}
+            className="pointer-events-none absolute left-0 top-0 z-[492] select-none will-change-transform"
+            style={{ width: '276px' }}
+          >
+            <div className="relative">
+              <img
+                src="/assets/via-solis-car.png"
+                alt="Satin obsidian-espresso grand tourer coupe cruising down Via Solis 17"
+                className="block h-auto w-full select-none"
+                style={{
+                  filter: 'brightness(0.9) contrast(1.07) sepia(0.08)',
+                }}
+              />
+              {/* Dynamic LED Taillight Bar Glow & Deceleration Brake Flare */}
+              <div
+                ref={brakeGlowRef}
+                className="pointer-events-none absolute inset-x-[6%] top-[39.5%] h-[12%] rounded-full mix-blend-screen blur-[6px]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse at 50% 50%, rgba(255, 76, 48, 0.92) 0%, rgba(220, 42, 26, 0.55) 55%, transparent 100%)',
+                  opacity: 0.44,
+                }}
+              />
+            </div>
+          </div>
+
           {ROAD_SHOPS.map((shop, idx) => (
             <div
               key={shop.id}

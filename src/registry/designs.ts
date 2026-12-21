@@ -420,7 +420,7 @@ export const DESIGNS: DesignEntry[] = [
     id: 'endless-road',
     issueNumber: '17',
     title: 'Via Solis 17',
-    subtitle: 'Golden-hour basalt promenade lined left & right with grounded architectural roadside hoardings and campaign banners',
+    subtitle: 'Golden-hour wet basalt highway with a cruising GT coupe, grounded roadside hoardings, and sunset lighting',
     category: '3D & Spatial',
     issue: 'Vol. 03 — Tactile Craft',
     inspiration: 'Sunset Limestone Promenade',
@@ -429,9 +429,9 @@ export const DESIGNS: DesignEntry[] = [
     cardInk: '#f5ede0',
     surfaceBg: 'dark',
     previewMotif: 'endless-road',
-    tags: ['Endless Road', 'Road Hoardings', 'Sunset Theme'],
+    tags: ['Endless Road', 'GT Coupe', 'Road Hoardings'],
     dependencies: ['gsap', 'lucide-react'],
-    interactionHint: 'Scroll wheel or cruise endlessly past roadside hoardings · Click any banner to inspect',
+    interactionHint: 'Move pointer to steer lane · Scroll wheel to cruise past hoardings · Click any banner to inspect',
     loadComponent: () => import('../designs/endless-road'),
     loadSources: async () => [
       {
