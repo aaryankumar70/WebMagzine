@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  Box,
   Check,
   Compass,
   Minus,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { Car3DOverlay } from './Car3DOverlay';
 
 type ShopCategory = 'OBJECTS' | 'AUDIO' | 'LIGHTING' | 'APPAREL';
 
@@ -223,8 +225,7 @@ export default function EndlessRoadDesign() {
   const roadCanvasRef = useRef<HTMLCanvasElement>(null);
   const shopElsRef = useRef<Array<HTMLDivElement | null>>([]);
   const gateElsRef = useRef<Array<HTMLDivElement | null>>([]);
-  const carWrapRef = useRef<HTMLDivElement>(null);
-  const brakeGlowRef = useRef<HTMLDivElement>(null);
+  const car3dCanvasRef = useRef<HTMLCanvasElement>(null);
   const odometerElRef = useRef<HTMLSpanElement>(null);
 
   const targetTravelRef = useRef(360);
@@ -235,9 +236,16 @@ export default function EndlessRoadDesign() {
   const isCruisingRef = useRef(false);
   const hoveredShopRef = useRef(false);
   const modalOpenRef = useRef(false);
+  const orbitModeRef = useRef(false);
+  const orbitYawRef = useRef(0.58);
+  const orbitPitchRef = useRef(0.24);
+  const orbitDraggingRef = useRef(false);
+  const orbitLastXRef = useRef(0);
+  const orbitLastYRef = useRef(0);
 
   const [cruising, setCruising] = useState(false);
   const [elevatedView, setElevatedView] = useState(false);
+  const [orbitMode, setOrbitMode] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ShopCategory>('ALL');
   const [selectedShop, setSelectedShop] = useState<RoadShopProduct | null>(null);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
@@ -246,6 +254,7 @@ export default function EndlessRoadDesign() {
   const [checkedOut, setCheckedOut] = useState(false);
 
   isCruisingRef.current = cruising;
+  orbitModeRef.current = orbitMode;
   modalOpenRef.current = selectedShop !== null || bagOpen;
 
   // Ambient golden-hour dust motes drifting across the twilight horizon
@@ -341,33 +350,61 @@ export default function EndlessRoadDesign() {
       }
     };
 
+    const onPointerDown = (e: PointerEvent) => {
+      if (!orbitModeRef.current || modalOpenRef.current) return;
+      orbitDraggingRef.current = true;
+      orbitLastXRef.current = e.clientX;
+      orbitLastYRef.current = e.clientY;
+    };
+
     const onPointerMove = (e: PointerEvent) => {
       if (modalOpenRef.current || window.scrollY > 40) return;
+      if (orbitModeRef.current) {
+        if (orbitDraggingRef.current) {
+          const dx = e.clientX - orbitLastXRef.current;
+          const dy = e.clientY - orbitLastYRef.current;
+          orbitLastXRef.current = e.clientX;
+          orbitLastYRef.current = e.clientY;
+          orbitYawRef.current -= dx * 0.009;
+          orbitPitchRef.current = Math.max(0.08, Math.min(0.85, orbitPitchRef.current + dy * 0.006));
+        }
+        return;
+      }
       const normX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      targetSteerRef.current = normX * 52;
+      targetSteerRef.current = normX;
+    };
+
+    const onPointerUp = () => {
+      orbitDraggingRef.current = false;
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('touchstart', onTouchStart, { passive: true });
     stage.addEventListener('touchmove', onTouchMove, { passive: true });
-    stage.addEventListener('pointermove', onPointerMove, { passive: true });
+    stage.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
       window.removeEventListener('wheel', onWheel);
       stage.removeEventListener('touchstart', onTouchStart);
       stage.removeEventListener('touchmove', onTouchMove);
-      stage.removeEventListener('pointermove', onPointerMove);
+      stage.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
 
-  // Core 60fps Endless Projection Loop + Realistic Textured Asphalt Canvas & GT Coupe Lighting
+  // Core 60fps Endless Projection Loop + Textured Asphalt Canvas + Real-Time Three.js 3D Supercar
   useEffect(() => {
     const stage = stageRef.current;
     const roadCanvas = roadCanvasRef.current;
-    if (!stage || !roadCanvas) return;
+    const carCanvas = car3dCanvasRef.current;
+    if (!stage || !roadCanvas || !carCanvas) return;
     const rctx = roadCanvas.getContext('2d')!;
+    const car3d = new Car3DOverlay(carCanvas);
 
     // Pre-bake mineral asphalt aggregate speckle tile once for authentic coarse surface texture
     const noiseTile = document.createElement('canvas');
@@ -392,6 +429,7 @@ export default function EndlessRoadDesign() {
       roadCanvas.width = Math.round(cw * dpr);
       roadCanvas.height = Math.round(ch * dpr);
       rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      car3d.resize(cw, ch);
     };
     resizeRoadCanvas();
     window.addEventListener('resize', resizeRoadCanvas);
@@ -424,7 +462,10 @@ export default function EndlessRoadDesign() {
       const speed = (travel - prevTravel) / Math.max(dt, 0.008);
 
       currentSteerRef.current += (targetSteerRef.current - currentSteerRef.current) * 0.08;
-      const steerX = currentSteerRef.current;
+      const steerNorm = currentSteerRef.current;
+      if (orbitModeRef.current && !orbitDraggingRef.current) {
+        orbitYawRef.current += dt * 0.34;
+      }
 
       const w = stage.clientWidth || window.innerWidth;
       const h = stage.clientHeight || window.innerHeight;
@@ -442,9 +483,21 @@ export default function EndlessRoadDesign() {
       const lx2 = vpX - botW;
       const rx2 = vpX + botW;
 
-      const carBaseY = h - 98;
-      const carX = vpX + steerX;
-      const carW = Math.min(286, w * 0.34);
+      // Render real-time 3D WebGL supercar first to lock wet-road reflections onto exact 3D projection
+      const proj = car3d.update({
+        travel,
+        speed,
+        steerNorm,
+        pitchMix: pitchMixRef.current,
+        orbitMode: orbitModeRef.current,
+        orbitYaw: orbitYawRef.current,
+        orbitPitch: orbitPitchRef.current,
+        dt,
+        now,
+      });
+      const carX = proj.loaded ? proj.screenX : vpX;
+      const carBaseY = proj.loaded ? Math.min(h - 32, proj.baseY) : h - 98;
+      const carW = proj.loaded ? proj.widthPx : Math.min(286, w * 0.34);
       const brakeIntensity = speed < -40 ? Math.min(1, Math.abs(speed) / 360) : 0;
 
       // === RENDER PHOTOREALISTIC PERSPECTIVE ROAD & SIDEWALKS ===
@@ -607,69 +660,58 @@ export default function EndlessRoadDesign() {
         rctx.fill();
       }
 
-      // Car Twin Forward Headlight Beams sweeping ahead onto the wet asphalt
-      for (const offset of [-0.34, 0.34]) {
-        const bx = carX + carW * offset;
-        const by = carBaseY - 18;
-        const beamGrad = rctx.createLinearGradient(bx, by, vpX + offset * 48, topY + 26);
-        beamGrad.addColorStop(0, 'rgba(255, 232, 186, 0.24)');
-        beamGrad.addColorStop(0.5, 'rgba(255, 214, 156, 0.08)');
-        beamGrad.addColorStop(1, 'rgba(255, 214, 156, 0)');
-        rctx.fillStyle = beamGrad;
+      // Road-aligned headlight beams & wet crimson taillight reflections synced to exact 3D wheel projection
+      if (proj.showRoadReflections) {
+        const refBaseY = Math.min(h - 14, Math.max(topY + 40, proj.tailY + 44));
+        const wheelMidL = Math.min(proj.wheelLX, proj.wheelRX);
+        const wheelMidR = Math.max(proj.wheelLX, proj.wheelRX);
+
+        // Twin Forward Headlight Beams sweeping ahead onto the wet asphalt
+        for (const [bx, offset] of [
+          [wheelMidL, -0.34],
+          [wheelMidR, 0.34],
+        ] as Array<[number, number]>) {
+          const by = carBaseY - 12;
+          const beamGrad = rctx.createLinearGradient(bx, by, vpX + offset * 48, topY + 26);
+          beamGrad.addColorStop(0, 'rgba(255, 232, 186, 0.24)');
+          beamGrad.addColorStop(0.5, 'rgba(255, 214, 156, 0.08)');
+          beamGrad.addColorStop(1, 'rgba(255, 214, 156, 0)');
+          rctx.fillStyle = beamGrad;
+          rctx.beginPath();
+          rctx.moveTo(bx - 16, by);
+          rctx.lineTo(bx + 16, by);
+          rctx.lineTo(vpX + offset * 120 + 46, topY + 42);
+          rctx.lineTo(vpX + offset * 120 - 46, topY + 42);
+          rctx.closePath();
+          rctx.fill();
+        }
+
+        // Soft Feathered Wet-Asphalt Crimson Taillight Reflections trailing directly behind both taillights
+        const tailAlpha = 0.28 + brakeIntensity * 0.34;
+        for (const tx of [wheelMidL + 12, wheelMidR - 12]) {
+          const rx = carW * 0.165;
+          const refH = Math.max(44, h - refBaseY + 22);
+          rctx.save();
+          rctx.translate(tx, refBaseY + refH * 0.34);
+          rctx.scale(1, refH / Math.max(24, rx * 1.45));
+          const glow = rctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+          glow.addColorStop(0, `rgba(255, 68, 42, ${tailAlpha.toFixed(3)})`);
+          glow.addColorStop(0.42, `rgba(202, 38, 24, ${(tailAlpha * 0.55).toFixed(3)})`);
+          glow.addColorStop(1, 'rgba(180, 28, 18, 0)');
+          rctx.fillStyle = glow;
+          rctx.beginPath();
+          rctx.arc(0, 0, rx, 0, Math.PI * 2);
+          rctx.fill();
+          rctx.restore();
+        }
+        const midRef = rctx.createLinearGradient(carX, refBaseY, carX, Math.min(h, refBaseY + 84));
+        midRef.addColorStop(0, `rgba(220, 56, 36, ${(0.14 + brakeIntensity * 0.2).toFixed(3)})`);
+        midRef.addColorStop(1, 'rgba(180, 32, 20, 0)');
+        rctx.fillStyle = midRef;
         rctx.beginPath();
-        rctx.moveTo(bx - 16, by);
-        rctx.lineTo(bx + 16, by);
-        rctx.lineTo(vpX + offset * 120 + 46, topY + 42);
-        rctx.lineTo(vpX + offset * 120 - 46, topY + 42);
-        rctx.closePath();
+        rctx.ellipse(carX, refBaseY + 24, carW * 0.35, 30, 0, 0, Math.PI * 2);
         rctx.fill();
       }
-
-      // Grounded Contact Shadow Directly Under GT Coupe Diffuser & Both Rear Tires
-      const shadowGrad = rctx.createRadialGradient(carX, carBaseY - 4, 16, carX, carBaseY - 4, carW * 0.56);
-      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.92)');
-      shadowGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.52)');
-      shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      rctx.fillStyle = shadowGrad;
-      rctx.beginPath();
-      rctx.ellipse(carX, carBaseY - 4, carW * 0.56, 20, 0, 0, Math.PI * 2);
-      rctx.fill();
-
-      // Crisp dark rubber contact patches anchoring left & right rear tires flush to wet asphalt
-      rctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
-      for (const side of [-0.405, 0.405]) {
-        rctx.beginPath();
-        rctx.ellipse(carX + carW * side, carBaseY - 1, carW * 0.115, 7, 0, 0, Math.PI * 2);
-        rctx.fill();
-      }
-
-      // Soft Feathered Wet-Asphalt Crimson Taillight Reflections & Shimmer Streaks
-      const tailAlpha = 0.28 + brakeIntensity * 0.34;
-      for (const side of [-0.36, 0.36]) {
-        const tx = carX + carW * side;
-        const rx = carW * 0.17;
-        const refH = Math.max(46, h - carBaseY + 18);
-        rctx.save();
-        rctx.translate(tx, carBaseY + refH * 0.36);
-        rctx.scale(1, refH / (rx * 1.45));
-        const glow = rctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
-        glow.addColorStop(0, `rgba(255, 68, 42, ${tailAlpha.toFixed(3)})`);
-        glow.addColorStop(0.42, `rgba(202, 38, 24, ${(tailAlpha * 0.55).toFixed(3)})`);
-        glow.addColorStop(1, 'rgba(180, 28, 18, 0)');
-        rctx.fillStyle = glow;
-        rctx.beginPath();
-        rctx.arc(0, 0, rx, 0, Math.PI * 2);
-        rctx.fill();
-        rctx.restore();
-      }
-      // Faint wide center taillight bar reflection smeared across damp basalt grain
-      const midRef = rctx.createLinearGradient(carX, carBaseY + 2, carX, Math.min(h, carBaseY + 86));
-      midRef.addColorStop(0, `rgba(220, 56, 36, ${(0.16 + brakeIntensity * 0.2).toFixed(3)})`);
-      midRef.addColorStop(1, 'rgba(180, 32, 20, 0)');
-      rctx.fillStyle = midRef;
-      rctx.beginPath();
-      rctx.ellipse(carX, carBaseY + 28, carW * 0.36, 32, 0, 0, Math.PI * 2);
-      rctx.fill();
 
       rctx.restore();
 
@@ -703,18 +745,6 @@ export default function EndlessRoadDesign() {
       horizonFog.addColorStop(1, 'rgba(24, 16, 12, 0)');
       rctx.fillStyle = horizonFog;
       rctx.fillRect(0, topY - 8, w, 104);
-
-      // Update GT Coupe chassis position, lane-steer lean & road suspension bounce
-      if (carWrapRef.current) {
-        const speedMag = Math.min(1, Math.abs(speed) / 260);
-        const bounce = Math.sin(now * 0.022) * 1.15 * speedMag;
-        const steerDeg = steerX * 0.032;
-        carWrapRef.current.style.width = `${carW.toFixed(1)}px`;
-        carWrapRef.current.style.transform = `translate3d(${carX.toFixed(1)}px, ${(carBaseY + bounce).toFixed(1)}px, 0) translate(-50%, -100%) rotate(${steerDeg.toFixed(2)}deg)`;
-      }
-      if (brakeGlowRef.current) {
-        brakeGlowRef.current.style.opacity = (0.42 + brakeIntensity * 0.56).toFixed(3);
-      }
 
       // 6 Pairs of Slender Boulevard Bronze Streetlamp Standards flanking the highway (no boxy horizon frame)
       for (let i = 0; i < 6; i++) {
@@ -759,9 +789,11 @@ export default function EndlessRoadDesign() {
         // Anchor exact bottom-center footing flush on the road shoulder plane
         el.style.transform = `translate3d(${centerX.toFixed(1)}px, ${groundY.toFixed(1)}px, 0) translate(-50%, -100%) perspective(960px) rotateY(${cantDeg.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
         el.style.transformOrigin = '50% 100%';
-        el.style.opacity = alpha.toFixed(3);
+        // Softly dim roadside hoardings during 360° orbit inspection so the rotating 3D car owns center stage
+        const orbitFade = orbitModeRef.current ? 0.24 : 1;
+        el.style.opacity = (alpha * orbitFade).toFixed(3);
         el.style.zIndex = String(Math.round(500 + z * 0.15));
-        el.style.pointerEvents = alpha > 0.28 ? 'auto' : 'none';
+        el.style.pointerEvents = alpha > 0.28 && !orbitModeRef.current ? 'auto' : 'none';
       }
 
       if (odometerElRef.current) {
@@ -775,6 +807,7 @@ export default function EndlessRoadDesign() {
       cancelAnimationFrame(rafId);
       obs.disconnect();
       window.removeEventListener('resize', resizeRoadCanvas);
+      car3d.dispose();
     };
   }, []);
 
@@ -901,7 +934,9 @@ export default function EndlessRoadDesign() {
       <section
         id="boulevard"
         ref={stageRef}
-        className="relative h-screen w-full overflow-hidden select-none"
+        className={`relative h-screen w-full overflow-hidden select-none ${
+          orbitMode ? 'cursor-grab active:cursor-grabbing' : ''
+        }`}
         style={{
           background:
             'linear-gradient(180deg, #16100d 0%, #2d1e17 20%, #633b2a 37%, #b8734d 45%, #322119 54%, #18110d 78%, #100b08 100%)',
@@ -966,33 +1001,11 @@ export default function EndlessRoadDesign() {
 
         {/* Left & Right Grounded Roadside Highway Hoardings / Banners + GT Coupe sharing exact z-index depth */}
         <div className="absolute inset-0 z-10 overflow-hidden">
-          {/* Rear-View Luxury GT Coupe Cruising Down the Sunset Highway */}
-          <div
-            ref={carWrapRef}
-            className="pointer-events-none absolute left-0 top-0 z-[492] select-none will-change-transform"
-            style={{ width: '276px' }}
-          >
-            <div className="relative">
-              <img
-                src="/assets/via-solis-car.png"
-                alt="Satin obsidian-espresso grand tourer coupe cruising down Via Solis 17"
-                className="block h-auto w-full select-none"
-                style={{
-                  filter: 'brightness(0.9) contrast(1.07) sepia(0.08)',
-                }}
-              />
-              {/* Dynamic LED Taillight Bar Glow & Deceleration Brake Flare */}
-              <div
-                ref={brakeGlowRef}
-                className="pointer-events-none absolute inset-x-[6%] top-[39.5%] h-[12%] rounded-full mix-blend-screen blur-[6px]"
-                style={{
-                  background:
-                    'radial-gradient(ellipse at 50% 50%, rgba(255, 76, 48, 0.92) 0%, rgba(220, 42, 26, 0.55) 55%, transparent 100%)',
-                  opacity: 0.44,
-                }}
-              />
-            </div>
-          </div>
+          {/* Real-Time Three.js 3D Supercar Canvas (full 360° mesh, spinning wheels, dynamic sunset reflections) */}
+          <canvas
+            ref={car3dCanvasRef}
+            className="pointer-events-none absolute inset-0 z-[492] h-full w-full"
+          />
 
           {ROAD_SHOPS.map((shop, idx) => (
             <div
@@ -1125,20 +1138,33 @@ export default function EndlessRoadDesign() {
         </div>
 
         {/* Opaque Bottom-Right Telemetry Controls (zero bleed over brass road stripes, clear of WM #17) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 flex flex-wrap items-center justify-end gap-2.5 px-6 sm:pr-10">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#e4be84]/30 bg-[#16100c]/92 px-3.5 py-2 shadow-xl backdrop-blur-md">
-            <Navigation className="h-3.5 w-3.5 text-[#e4be84]" />
-            <span className="font-mono-code text-[11px] text-[#c7b398]">WALK:</span>
-            <span ref={odometerElRef} className="font-mono-code text-[11px] font-bold text-[#fbf4e9]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-5 z-30 flex flex-wrap items-center justify-end gap-1.5 px-4 sm:gap-2.5 sm:px-6 sm:pr-10">
+          <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-[#e4be84]/30 bg-[#16100c]/92 px-3 py-1.5 shadow-xl backdrop-blur-md sm:gap-2 sm:px-3.5 sm:py-2">
+            <Navigation className="h-3 w-3 text-[#e4be84] sm:h-3.5 sm:w-3.5" />
+            <span className="hidden font-mono-code text-[11px] text-[#c7b398] sm:inline">WALK:</span>
+            <span ref={odometerElRef} className="font-mono-code text-[10px] font-bold text-[#fbf4e9] sm:text-[11px]">
               0.6 KM
             </span>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setOrbitMode((m) => !m)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-code text-[10px] font-semibold shadow-xl transition sm:px-4 sm:py-2 sm:text-[11px] ${
+                orbitMode
+                  ? 'border-[#e4be84] bg-[#e4be84] text-[#18110d]'
+                  : 'border-[#e4be84]/40 bg-[#16100c]/92 text-[#f3dfb8] hover:bg-[#2a1d16]'
+              }`}
+            >
+              <Box className="h-3.5 w-3.5" />
+              <span>{orbitMode ? 'Chase Cam' : '360° Car'}</span>
+            </button>
+
             <button
               type="button"
               onClick={advanceBlock}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#e4be84]/55 bg-[#2a1d16]/95 px-4 py-2 font-mono-code text-[11px] font-semibold text-[#f3dfb8] shadow-xl transition hover:bg-[#e4be84] hover:text-[#18110d]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e4be84]/55 bg-[#2a1d16]/95 px-3 py-1.5 font-mono-code text-[10px] font-semibold text-[#f3dfb8] shadow-xl transition hover:bg-[#e4be84] hover:text-[#18110d] sm:px-4 sm:py-2 sm:text-[11px]"
             >
               <span>Advance +1 Block</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1147,7 +1173,7 @@ export default function EndlessRoadDesign() {
             <button
               type="button"
               onClick={() => document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' })}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#e4be84]/30 bg-[#16100c]/92 px-4 py-2 text-xs font-semibold text-[#f6ede0] shadow-xl transition hover:bg-[#2a1d16]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e4be84]/30 bg-[#16100c]/92 px-3 py-1.5 text-[11px] font-semibold text-[#f6ede0] shadow-xl transition hover:bg-[#2a1d16] sm:px-4 sm:py-2 sm:text-xs"
             >
               <span>All Shops</span>
               <ArrowDown className="h-3.5 w-3.5" />
@@ -1288,7 +1314,7 @@ export default function EndlessRoadDesign() {
 
         <footer className="mx-auto mt-16 flex max-w-6xl flex-col items-start justify-between gap-4 border-t border-[#e4be84]/15 pl-20 pt-8 text-xs text-[#a5917a] sm:flex-row sm:items-center sm:pl-24">
           <span className="font-serif-editorial text-base text-[#e8c691]">Via Solis 17 Promenade © 2026</span>
-          <span>10 Roadside Flagships · Sunset Limestone &amp; Bronze Edition</span>
+          <span>10 Roadside Flagships · 3D Model: Ferrari 458 Italia by vicent091036 (CC BY 4.0)</span>
         </footer>
       </section>
 
