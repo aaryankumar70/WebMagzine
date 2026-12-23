@@ -10,6 +10,7 @@ export interface Car3DState {
   orbitMode: boolean;
   orbitYaw: number;
   orbitPitch: number;
+  isStopped: boolean;
   dt: number;
   now: number;
 }
@@ -101,10 +102,8 @@ export class Car3DOverlay {
   private carGroup = new THREE.Group();
   private carModel: THREE.Object3D | null = null;
   private wheels: THREE.Object3D[] = [];
-  private taillightMats: THREE.MeshPhysicalMaterial[] = [];
-  private tailPointLight: THREE.PointLight;
-  private lampLightL: THREE.PointLight;
-  private lampLightR: THREE.PointLight;
+  private taillightMats: THREE.MeshStandardMaterial[] = [];
+  private shadowMesh: THREE.Mesh;
   private dracoLoader: DRACOLoader;
   private loaded = false;
   private disposed = false;
@@ -112,22 +111,25 @@ export class Car3DOverlay {
   private width = 1280;
   private height = 720;
   private prevTravel = 0;
-  private smoothSteer = 0;
+  private smoothCamY = 2.15;
+  private smoothCamZ = 11.2;
+  private smoothLookY = 1.38;
+  private smoothLookZ = -0.8;
   private smoothCamX = 0;
-  private smoothCamY = 1.62;
-  private smoothCamZ = 7.4;
   private smoothLookX = 0;
-  private smoothLookY = 0.85;
-  private smoothLookZ = -1.4;
   private wheelAngle = 0;
   private smoothOrbitYaw = 0.58;
   private smoothOrbitPitch = 0.24;
+
+  // Cached screen-space bounding box of the 3D car (replaces expensive CPU triangle raycasting on pointermove)
+  private carBox = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
 
   // Scratch vectors reused every frame (zero GC churn)
   private projCenter = new THREE.Vector3();
   private projLeft = new THREE.Vector3();
   private projRight = new THREE.Vector3();
   private projTail = new THREE.Vector3();
+  private projTop = new THREE.Vector3();
 
   constructor(canvas: HTMLCanvasElement, onReady?: () => void) {
     this.canvas = canvas;
@@ -138,7 +140,8 @@ export class Car3DOverlay {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    // Cap DPR at 1.25 to keep fragment shading crisp yet silky 60fps across all displays
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.28;
@@ -149,35 +152,23 @@ export class Car3DOverlay {
     this.scene.environment = this.envTex;
 
     this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 80);
-    this.camera.position.set(0, 1.62, 7.4);
+    this.camera.position.set(0, 2.15, 11.2);
 
-    // Golden-hour automotive studio rig (balanced to prevent highlight blowout)
-    const hemi = new THREE.HemisphereLight(0xd99b68, 0x1a100c, 0.85);
+    // Lightweight golden-hour directional rig (no dynamic per-fragment PointLights for smooth 60fps)
+    const hemi = new THREE.HemisphereLight(0xdfa370, 0x1a100c, 0.92);
     this.scene.add(hemi);
 
-    const sunKey = new THREE.DirectionalLight(0xffcb8c, 2.65);
+    const sunKey = new THREE.DirectionalLight(0xffcb8c, 2.75);
     sunKey.position.set(0, 4.0, -14);
     this.scene.add(sunKey);
 
-    const rearFill = new THREE.DirectionalLight(0xe5c3a0, 1.55);
+    const rearFill = new THREE.DirectionalLight(0xeac8a4, 1.65);
     rearFill.position.set(4.5, 5.2, 8.8);
     this.scene.add(rearFill);
 
-    const flankRim = new THREE.DirectionalLight(0xc88b64, 1.45);
+    const flankRim = new THREE.DirectionalLight(0xd2946a, 1.45);
     flankRim.position.set(-6.5, 3.0, 4.5);
     this.scene.add(flankRim);
-
-    // Subtle crimson rear glow bathing the diffuser (kept low to avoid a bright point hotspot)
-    this.tailPointLight = new THREE.PointLight(0xd6180c, 0.65, 3.6, 1.8);
-    this.tailPointLight.position.set(0, 0.56, 2.85);
-    this.carGroup.add(this.tailPointLight);
-
-    // Passing golden streetlamp point lights sweeping across the body curves
-    this.lampLightL = new THREE.PointLight(0xf5bc74, 2.8, 10, 1.6);
-    this.lampLightR = new THREE.PointLight(0xf5bc74, 2.8, 10, 1.6);
-    this.lampLightL.position.set(-3.8, 3.1, 0);
-    this.lampLightR.position.set(3.8, 3.1, 0);
-    this.scene.add(this.lampLightL, this.lampLightR);
 
     // Soft underbody 3D ground shadow plane rotated with chassis footprint
     this.shadowTex = createContactShadowTexture();
@@ -189,9 +180,9 @@ export class Car3DOverlay {
       depthWrite: false,
       opacity: 0.96,
     });
-    const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-    shadowMesh.position.y = 0.008;
-    this.carGroup.add(shadowMesh);
+    this.shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+    this.shadowMesh.position.y = 0.008;
+    this.carGroup.add(this.shadowMesh);
 
     this.scene.add(this.carGroup);
 
@@ -206,14 +197,13 @@ export class Car3DOverlay {
       envMapIntensity: 1.45,
     });
 
-    const glassMat = new THREE.MeshPhysicalMaterial({
+    const glassMat = new THREE.MeshStandardMaterial({
       color: 0x161210,
-      metalness: 0.35,
-      roughness: 0.04,
-      clearcoat: 1.0,
+      metalness: 0.72,
+      roughness: 0.08,
       transparent: true,
       opacity: 0.58,
-      envMapIntensity: 1.65,
+      envMapIntensity: 1.5,
     });
 
     const alloyMat = new THREE.MeshStandardMaterial({
@@ -250,24 +240,23 @@ export class Car3DOverlay {
       envMapIntensity: 0.5,
     });
 
-    const tailLedMat = new THREE.MeshPhysicalMaterial({
+    const tailLedMat = new THREE.MeshStandardMaterial({
       color: 0xb80804,
       emissive: new THREE.Color(0xe60c06),
       emissiveIntensity: 1.55,
-      roughness: 0.16,
+      roughness: 0.2,
       metalness: 0.08,
-      clearcoat: 0.85,
-      envMapIntensity: 0.4,
+      envMapIntensity: 0.35,
       transparent: true,
       opacity: 0.96,
     });
     this.taillightMats.push(tailLedMat);
 
-    const headLedMat = new THREE.MeshPhysicalMaterial({
+    const headLedMat = new THREE.MeshStandardMaterial({
       color: 0xfff0d4,
       emissive: new THREE.Color(0xffdca4),
       emissiveIntensity: 1.35,
-      roughness: 0.12,
+      roughness: 0.14,
       metalness: 0.15,
       transparent: true,
       opacity: 0.9,
@@ -355,12 +344,22 @@ export class Car3DOverlay {
     this.renderer.setSize(this.width, this.height, false);
   }
 
-  public update(state: Car3DState): CarProjection {
-    const { travel, speed, steerNorm, pitchMix, orbitMode, orbitYaw, orbitPitch, dt, now } = state;
+  public hitTestCar(clientX: number, clientY: number): boolean {
+    if (!this.loaded) return false;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const lx = clientX - rect.left;
+    const ly = clientY - rect.top;
+    return (
+      lx >= this.carBox.minX &&
+      lx <= this.carBox.maxX &&
+      ly >= this.carBox.minY &&
+      ly <= this.carBox.maxY
+    );
+  }
 
-    const prevSteer = this.smoothSteer;
-    this.smoothSteer += (steerNorm - this.smoothSteer) * Math.min(1, dt * 7.5);
-    const steerVel = (this.smoothSteer - prevSteer) / Math.max(dt, 0.008);
+  public update(state: Car3DState): CarProjection {
+    const { travel, speed, pitchMix, orbitMode, orbitYaw, orbitPitch, isStopped, dt, now } = state;
 
     const deltaTravel = travel - this.prevTravel;
     this.prevTravel = travel;
@@ -371,34 +370,24 @@ export class Car3DOverlay {
     }
 
     const speedMag = Math.min(1, Math.abs(speed) / 260);
-    const isBraking = speed < -40;
-    const brakeIntensity = isBraking ? Math.min(1, Math.abs(speed) / 360) : 0;
+    const isBraking = isStopped || speed < -40;
+    const brakeIntensity = isStopped ? 0.9 : isBraking ? Math.min(1, Math.abs(speed) / 360) : 0;
 
-    // Passing golden-hour boulevard streetlamp reflections synced to road motion
-    const lampZ = ((travel * 0.025) % 16) - 8;
-    this.lampLightL.position.set(-3.6, 3.05, lampZ);
-    this.lampLightR.position.set(3.6, 3.05, lampZ);
+    // Locked dead-straight in the center lane (zero left/right drift, yaw, or roll)
+    const bounce = orbitMode ? 0 : Math.sin(now * 0.022) * 0.01 * speedMag;
+    const pitch = orbitMode ? 0 : THREE.MathUtils.clamp(speed * 0.000038, -0.014, 0.012);
+    this.carGroup.position.set(0, bounce, 0);
+    this.carGroup.rotation.set(pitch, 0, 0);
 
-    // Dynamic chassis pose: lateral lane position, stronger 3D yaw into turns, body roll, accel squat / brake dive
-    const targetX = orbitMode ? 0 : this.smoothSteer * 1.15;
-    const bounce = orbitMode ? 0 : Math.sin(now * 0.022) * 0.014 * speedMag;
-    const yaw = orbitMode ? 0 : -this.smoothSteer * 0.34 - steerVel * 0.12;
-    const roll = orbitMode ? 0 : -steerVel * 0.055;
-    const pitch = orbitMode ? 0 : THREE.MathUtils.clamp(speed * 0.000042, -0.018, 0.016);
-
-    this.carGroup.position.set(targetX, bounce, 0);
-    this.carGroup.rotation.set(pitch, yaw, roll);
-
-    // Rich ruby-crimson taillight LED glow & restrained diffuser bounce
-    const ledGlow = 1.55 + brakeIntensity * 2.85;
+    // Rich ruby-crimson taillight LED glow (holds bright brake lights cleanly when tapped to stop)
+    const ledGlow = 1.45 + brakeIntensity * 2.55;
     for (const m of this.taillightMats) {
       m.emissiveIntensity = ledGlow;
     }
-    this.tailPointLight.intensity = 0.6 + brakeIntensity * 2.4;
 
-    // Framing pullback so car sits sleeker inside the road corridor on both narrow panes & widescreen
+    // Pulled-back sleek framing so the car sits cleanly centered inside the road corridor
     const aspect = this.width / Math.max(1, this.height);
-    const zoomAdjust = aspect < 1.25 ? 1.22 : 1.0;
+    const zoomAdjust = aspect < 1.25 ? 1.12 : 1.0;
 
     let tCamX: number;
     let tCamY: number;
@@ -410,7 +399,7 @@ export class Car3DOverlay {
     if (orbitMode) {
       this.smoothOrbitYaw += (orbitYaw - this.smoothOrbitYaw) * Math.min(1, dt * 8.5);
       this.smoothOrbitPitch += (orbitPitch - this.smoothOrbitPitch) * Math.min(1, dt * 8.5);
-      const radius = 7.15 * zoomAdjust;
+      const radius = 8.25 * zoomAdjust;
       const cp = Math.cos(this.smoothOrbitPitch);
       tCamX = Math.sin(this.smoothOrbitYaw) * cp * radius;
       tCamY = Math.max(0.65, Math.sin(this.smoothOrbitPitch) * radius + 0.62);
@@ -419,14 +408,12 @@ export class Car3DOverlay {
       tLookY = 0.88;
       tLookZ = 0;
     } else {
-      const idleDrift = Math.sin(now * 0.00072) * 0.16;
-      // Deeper counter-drift parallax reveals sculpted 3D flanks, wheel arches & champagne rims while steering
-      tCamX = -this.smoothSteer * 0.92 + idleDrift;
-      tCamY = THREE.MathUtils.lerp(1.78, 3.05, pitchMix);
-      tCamZ = THREE.MathUtils.lerp(8.95, 8.35, pitchMix) * zoomAdjust;
-      tLookX = this.smoothSteer * 0.3;
-      tLookY = THREE.MathUtils.lerp(1.18, 0.82, pitchMix);
-      tLookZ = -0.7;
+      tCamX = 0;
+      tCamY = THREE.MathUtils.lerp(2.15, 3.55, pitchMix);
+      tCamZ = THREE.MathUtils.lerp(11.2, 10.35, pitchMix) * zoomAdjust;
+      tLookX = 0;
+      tLookY = THREE.MathUtils.lerp(1.38, 0.98, pitchMix);
+      tLookZ = -0.8;
     }
 
     const camLerp = Math.min(1, dt * 6.5);
@@ -442,12 +429,13 @@ export class Car3DOverlay {
 
     this.renderer.render(this.scene, this.camera);
 
-    // Project exact screen coordinates for wet-asphalt reflection alignment
+    // Project exact screen coordinates for wet-asphalt reflections & instant zero-cost tap hit-box
     this.carGroup.updateMatrixWorld(true);
     this.projCenter.set(0, 0, 0.25).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
-    this.projLeft.set(-0.92, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
-    this.projRight.set(0.92, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
+    this.projLeft.set(-1.02, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
+    this.projRight.set(1.02, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
     this.projTail.set(0, 0.72, 2.25).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
+    this.projTop.set(0, 1.32, 0).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
 
     const toScreenX = (x: number) => (x * 0.5 + 0.5) * this.width;
     const toScreenY = (y: number) => (-y * 0.5 + 0.5) * this.height;
@@ -457,12 +445,18 @@ export class Car3DOverlay {
     const wheelLX = toScreenX(this.projLeft.x);
     const wheelRX = toScreenX(this.projRight.x);
     const tailY = toScreenY(this.projTail.y);
+    const topY = toScreenY(this.projTop.y);
+
+    this.carBox.minX = Math.min(wheelLX, wheelRX) - 10;
+    this.carBox.maxX = Math.max(wheelLX, wheelRX) + 10;
+    this.carBox.minY = Math.min(topY, baseY) - 14;
+    this.carBox.maxY = Math.max(topY, baseY) + 14;
 
     return {
       loaded: this.loaded,
       screenX,
       baseY,
-      widthPx: Math.max(120, Math.abs(wheelRX - wheelLX) * 1.15),
+      widthPx: Math.max(120, Math.abs(wheelRX - wheelLX) * 1.05),
       wheelLX,
       wheelRX,
       tailY,
@@ -485,5 +479,6 @@ export class Car3DOverlay {
     this.renderer.dispose();
     void this.canvas;
     void this.carModel;
+    void this.shadowMesh;
   }
 }

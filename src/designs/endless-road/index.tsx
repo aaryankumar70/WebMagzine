@@ -226,6 +226,7 @@ export default function EndlessRoadDesign() {
   const shopElsRef = useRef<Array<HTMLDivElement | null>>([]);
   const gateElsRef = useRef<Array<HTMLDivElement | null>>([]);
   const car3dCanvasRef = useRef<HTMLCanvasElement>(null);
+  const car3dRef = useRef<Car3DOverlay | null>(null);
   const odometerElRef = useRef<HTMLSpanElement>(null);
 
   const targetTravelRef = useRef(360);
@@ -233,7 +234,7 @@ export default function EndlessRoadDesign() {
   const targetSteerRef = useRef(0);
   const currentSteerRef = useRef(0);
   const pitchMixRef = useRef(0);
-  const isCruisingRef = useRef(false);
+  const isCruisingRef = useRef(true);
   const hoveredShopRef = useRef(false);
   const modalOpenRef = useRef(false);
   const orbitModeRef = useRef(false);
@@ -242,8 +243,17 @@ export default function EndlessRoadDesign() {
   const orbitDraggingRef = useRef(false);
   const orbitLastXRef = useRef(0);
   const orbitLastYRef = useRef(0);
+  const handDragRef = useRef({
+    active: false,
+    startedOnCar: false,
+    moved: 0,
+    lastX: 0,
+    lastY: 0,
+  });
 
-  const [cruising, setCruising] = useState(false);
+  const [cruising, setCruising] = useState(true);
+  const [hoveringCar, setHoveringCar] = useState(false);
+  const [draggingHand, setDraggingHand] = useState(false);
   const [elevatedView, setElevatedView] = useState(false);
   const [orbitMode, setOrbitMode] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ShopCategory>('ALL');
@@ -330,7 +340,7 @@ export default function EndlessRoadDesign() {
       touchStartY = e.touches[0]?.clientY ?? 0;
     };
     const onTouchMove = (e: TouchEvent) => {
-      if (modalOpenRef.current || window.scrollY > 14) return;
+      if (modalOpenRef.current || window.scrollY > 14 || handDragRef.current.active) return;
       const y = e.touches[0]?.clientY ?? touchStartY;
       const dy = touchStartY - y;
       touchStartY = y;
@@ -347,14 +357,33 @@ export default function EndlessRoadDesign() {
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         targetTravelRef.current -= 220;
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        setCruising((c) => !c);
       }
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (!orbitModeRef.current || modalOpenRef.current) return;
-      orbitDraggingRef.current = true;
-      orbitLastXRef.current = e.clientX;
-      orbitLastYRef.current = e.clientY;
+      if (modalOpenRef.current || window.scrollY > 40) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, a, [role="button"], header')) return;
+
+      if (orbitModeRef.current) {
+        orbitDraggingRef.current = true;
+        orbitLastXRef.current = e.clientX;
+        orbitLastYRef.current = e.clientY;
+        return;
+      }
+
+      const hitCar = Boolean(car3dRef.current?.hitTestCar(e.clientX, e.clientY));
+      handDragRef.current = {
+        active: true,
+        startedOnCar: hitCar,
+        moved: 0,
+        lastX: e.clientX,
+        lastY: e.clientY,
+      };
+      setDraggingHand(true);
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -370,12 +399,34 @@ export default function EndlessRoadDesign() {
         }
         return;
       }
-      const normX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      targetSteerRef.current = normX;
+
+      if (handDragRef.current.active) {
+        const dx = e.clientX - handDragRef.current.lastX;
+        const dy = e.clientY - handDragRef.current.lastY;
+        handDragRef.current.lastX = e.clientX;
+        handDragRef.current.lastY = e.clientY;
+        handDragRef.current.moved += Math.hypot(dx, dy);
+
+        // Car stays locked dead-straight in the center lane; vertical drag scrubs forward/back
+        targetTravelRef.current -= dy * 2.1;
+        return;
+      }
+
+      const hit = Boolean(car3dRef.current?.hitTestCar(e.clientX, e.clientY));
+      setHoveringCar((prev) => (prev === hit ? prev : hit));
     };
 
     const onPointerUp = () => {
       orbitDraggingRef.current = false;
+      if (handDragRef.current.active) {
+        const wasCarTap = handDragRef.current.startedOnCar && handDragRef.current.moved < 8;
+        handDragRef.current.active = false;
+        handDragRef.current.startedOnCar = false;
+        setDraggingHand(false);
+        if (wasCarTap) {
+          setCruising((c) => !c);
+        }
+      }
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -384,6 +435,7 @@ export default function EndlessRoadDesign() {
     stage.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
@@ -393,6 +445,7 @@ export default function EndlessRoadDesign() {
       stage.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
@@ -405,6 +458,7 @@ export default function EndlessRoadDesign() {
     if (!stage || !roadCanvas || !carCanvas) return;
     const rctx = roadCanvas.getContext('2d')!;
     const car3d = new Car3DOverlay(carCanvas);
+    car3dRef.current = car3d;
 
     // Pre-bake mineral asphalt aggregate speckle tile once for authentic coarse surface texture
     const noiseTile = document.createElement('canvas');
@@ -423,12 +477,11 @@ export default function EndlessRoadDesign() {
     const asphaltPattern = rctx.createPattern(noiseTile, 'repeat');
 
     const resizeRoadCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const cw = stage.clientWidth || window.innerWidth;
       const ch = stage.clientHeight || window.innerHeight;
-      roadCanvas.width = Math.round(cw * dpr);
-      roadCanvas.height = Math.round(ch * dpr);
-      rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      roadCanvas.width = cw;
+      roadCanvas.height = ch;
+      rctx.setTransform(1, 0, 0, 1, 0, 0);
       car3d.resize(cw, ch);
     };
     resizeRoadCanvas();
@@ -445,6 +498,7 @@ export default function EndlessRoadDesign() {
 
     let rafId = 0;
     let lastTime = performance.now();
+    let lastKmText = '';
 
     const frame = (now: number) => {
       rafId = requestAnimationFrame(frame);
@@ -452,8 +506,8 @@ export default function EndlessRoadDesign() {
       lastTime = now;
       if (!inView || document.hidden) return;
 
-      if (isCruisingRef.current && !hoveredShopRef.current && !modalOpenRef.current) {
-        targetTravelRef.current += dt * 155;
+      if (isCruisingRef.current && !modalOpenRef.current && !handDragRef.current.active) {
+        targetTravelRef.current += dt * 165;
       }
 
       const prevTravel = currentTravelRef.current;
@@ -484,6 +538,7 @@ export default function EndlessRoadDesign() {
       const rx2 = vpX + botW;
 
       // Render real-time 3D WebGL supercar first to lock wet-road reflections onto exact 3D projection
+      const isStopped = !isCruisingRef.current;
       const proj = car3d.update({
         travel,
         speed,
@@ -492,13 +547,14 @@ export default function EndlessRoadDesign() {
         orbitMode: orbitModeRef.current,
         orbitYaw: orbitYawRef.current,
         orbitPitch: orbitPitchRef.current,
+        isStopped,
         dt,
         now,
       });
       const carX = proj.loaded ? proj.screenX : vpX;
       const carBaseY = proj.loaded ? Math.min(h - 32, proj.baseY) : h - 98;
       const carW = proj.loaded ? proj.widthPx : Math.min(286, w * 0.34);
-      const brakeIntensity = speed < -40 ? Math.min(1, Math.abs(speed) / 360) : 0;
+      const brakeIntensity = isStopped ? 0.8 : speed < -40 ? Math.min(1, Math.abs(speed) / 360) : 0;
 
       // === RENDER PHOTOREALISTIC PERSPECTIVE ROAD & SIDEWALKS ===
       rctx.clearRect(0, 0, w, h);
@@ -797,8 +853,11 @@ export default function EndlessRoadDesign() {
       }
 
       if (odometerElRef.current) {
-        const km = Math.abs(travel / 600).toFixed(1);
-        odometerElRef.current.textContent = `${km} KM`;
+        const km = `${Math.abs(travel / 600).toFixed(1)} KM`;
+        if (km !== lastKmText) {
+          lastKmText = km;
+          odometerElRef.current.textContent = km;
+        }
       }
     };
 
@@ -808,6 +867,7 @@ export default function EndlessRoadDesign() {
       obs.disconnect();
       window.removeEventListener('resize', resizeRoadCanvas);
       car3d.dispose();
+      car3dRef.current = null;
     };
   }, []);
 
@@ -935,7 +995,11 @@ export default function EndlessRoadDesign() {
         id="boulevard"
         ref={stageRef}
         className={`relative h-screen w-full overflow-hidden select-none ${
-          orbitMode ? 'cursor-grab active:cursor-grabbing' : ''
+          orbitMode || draggingHand
+            ? 'cursor-grabbing'
+            : hoveringCar
+              ? 'cursor-grab'
+              : ''
         }`}
         style={{
           background:

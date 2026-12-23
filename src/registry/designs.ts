@@ -431,7 +431,7 @@ export const DESIGNS: DesignEntry[] = [
     previewMotif: 'endless-road',
     tags: ['Three.js 3D', 'Endless Road', 'Road Hoardings'],
     dependencies: ['three', 'gsap', 'lucide-react'],
-    interactionHint: 'Move pointer to steer 3D car · Toggle 360° Car to drag & inspect · Scroll wheel to cruise hoardings',
+    interactionHint: 'Tap car to stop or resume · Locked straight in center lane · Drag vertically or scroll to cruise · 360° Car to orbit',
     loadComponent: () => import('../designs/endless-road'),
     loadSources: async () => [
       {
