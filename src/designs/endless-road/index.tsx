@@ -616,12 +616,12 @@ export default function EndlessRoadDesign() {
         rctx.globalAlpha = 1;
       }
 
-      // Twin darker polished tire-wear tracks (wheel ruts) on both left & right sides of center
-      for (const trackFrac of [-0.46, -0.22, 0.22, 0.46]) {
+      // Twin darker polished tire-wear tracks (wheel ruts) scaled across the two-lane avenue
+      for (const trackFrac of [-0.56, -0.26, 0.26, 0.56]) {
         const tx1 = vpX + topW * trackFrac;
         const tx2 = vpX + botW * trackFrac;
         rctx.strokeStyle = 'rgba(6, 4, 2, 0.34)';
-        rctx.lineWidth = 26;
+        rctx.lineWidth = 22;
         rctx.beginPath();
         rctx.moveTo(tx1, topY);
         rctx.lineTo(tx2, h);
@@ -718,38 +718,38 @@ export default function EndlessRoadDesign() {
 
       // Road-aligned headlight beams & wet crimson taillight reflections synced to exact 3D wheel projection
       if (proj.showRoadReflections) {
-        const refBaseY = Math.min(h - 14, Math.max(topY + 40, proj.tailY + 44));
+        const refBaseY = Math.min(h - 14, Math.max(topY + 40, carBaseY + 2));
         const wheelMidL = Math.min(proj.wheelLX, proj.wheelRX);
         const wheelMidR = Math.max(proj.wheelLX, proj.wheelRX);
 
         // Twin Forward Headlight Beams sweeping ahead onto the wet asphalt
         for (const [bx, offset] of [
-          [wheelMidL, -0.34],
-          [wheelMidR, 0.34],
+          [wheelMidL, -0.28],
+          [wheelMidR, 0.28],
         ] as Array<[number, number]>) {
-          const by = carBaseY - 12;
+          const by = carBaseY - 10;
           const beamGrad = rctx.createLinearGradient(bx, by, vpX + offset * 48, topY + 26);
-          beamGrad.addColorStop(0, 'rgba(255, 232, 186, 0.24)');
-          beamGrad.addColorStop(0.5, 'rgba(255, 214, 156, 0.08)');
+          beamGrad.addColorStop(0, 'rgba(255, 232, 186, 0.22)');
+          beamGrad.addColorStop(0.5, 'rgba(255, 214, 156, 0.07)');
           beamGrad.addColorStop(1, 'rgba(255, 214, 156, 0)');
           rctx.fillStyle = beamGrad;
           rctx.beginPath();
-          rctx.moveTo(bx - 16, by);
-          rctx.lineTo(bx + 16, by);
-          rctx.lineTo(vpX + offset * 120 + 46, topY + 42);
-          rctx.lineTo(vpX + offset * 120 - 46, topY + 42);
+          rctx.moveTo(bx - 11, by);
+          rctx.lineTo(bx + 11, by);
+          rctx.lineTo(vpX + offset * 100 + 38, topY + 42);
+          rctx.lineTo(vpX + offset * 100 - 38, topY + 42);
           rctx.closePath();
           rctx.fill();
         }
 
-        // Soft Feathered Wet-Asphalt Crimson Taillight Reflections trailing directly behind both taillights
-        const tailAlpha = 0.28 + brakeIntensity * 0.34;
-        for (const tx of [wheelMidL + 12, wheelMidR - 12]) {
-          const rx = carW * 0.165;
-          const refH = Math.max(44, h - refBaseY + 22);
+        // Soft Feathered Wet-Asphalt Crimson Taillight Reflections flush behind both rear tires
+        const tailAlpha = 0.3 + brakeIntensity * 0.36;
+        for (const tx of [wheelMidL + 9, wheelMidR - 9]) {
+          const rx = carW * 0.16;
+          const refH = Math.max(40, Math.min(130, h - refBaseY + 12));
           rctx.save();
-          rctx.translate(tx, refBaseY + refH * 0.34);
-          rctx.scale(1, refH / Math.max(24, rx * 1.45));
+          rctx.translate(tx, refBaseY + refH * 0.42);
+          rctx.scale(1, refH / Math.max(20, rx * 1.45));
           const glow = rctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
           glow.addColorStop(0, `rgba(255, 68, 42, ${tailAlpha.toFixed(3)})`);
           glow.addColorStop(0.42, `rgba(202, 38, 24, ${(tailAlpha * 0.55).toFixed(3)})`);
@@ -760,12 +760,12 @@ export default function EndlessRoadDesign() {
           rctx.fill();
           rctx.restore();
         }
-        const midRef = rctx.createLinearGradient(carX, refBaseY, carX, Math.min(h, refBaseY + 84));
-        midRef.addColorStop(0, `rgba(220, 56, 36, ${(0.14 + brakeIntensity * 0.2).toFixed(3)})`);
+        const midRef = rctx.createLinearGradient(carX, refBaseY, carX, Math.min(h, refBaseY + 68));
+        midRef.addColorStop(0, `rgba(220, 56, 36, ${(0.15 + brakeIntensity * 0.2).toFixed(3)})`);
         midRef.addColorStop(1, 'rgba(180, 32, 20, 0)');
         rctx.fillStyle = midRef;
         rctx.beginPath();
-        rctx.ellipse(carX, refBaseY + 24, carW * 0.35, 30, 0, 0, Math.PI * 2);
+        rctx.ellipse(carX, refBaseY + 20, carW * 0.34, 24, 0, 0, Math.PI * 2);
         rctx.fill();
       }
 

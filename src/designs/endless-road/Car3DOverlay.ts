@@ -111,10 +111,10 @@ export class Car3DOverlay {
   private width = 1280;
   private height = 720;
   private prevTravel = 0;
-  private smoothCamY = 2.15;
-  private smoothCamZ = 11.2;
-  private smoothLookY = 1.38;
-  private smoothLookZ = -0.8;
+  private smoothCamY = 2.05;
+  private smoothCamZ = 14.8;
+  private smoothLookY = 1.6;
+  private smoothLookZ = 0;
   private smoothCamX = 0;
   private smoothLookX = 0;
   private wheelAngle = 0;
@@ -152,7 +152,7 @@ export class Car3DOverlay {
     this.scene.environment = this.envTex;
 
     this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 80);
-    this.camera.position.set(0, 2.15, 11.2);
+    this.camera.position.set(0, 2.05, 14.8);
 
     // Lightweight golden-hour directional rig (no dynamic per-fragment PointLights for smooth 60fps)
     const hemi = new THREE.HemisphereLight(0xdfa370, 0x1a100c, 0.92);
@@ -385,9 +385,9 @@ export class Car3DOverlay {
       m.emissiveIntensity = ledGlow;
     }
 
-    // Pulled-back sleek framing so the car sits cleanly centered inside the road corridor
+    // Scale-matched road chase framing: camera pitch locks to exact 2D horizon (45% Street Eye / 37% High Cam)
     const aspect = this.width / Math.max(1, this.height);
-    const zoomAdjust = aspect < 1.25 ? 1.12 : 1.0;
+    const zoomAdjust = aspect < 1.25 ? 1.15 : 1.0;
 
     let tCamX: number;
     let tCamY: number;
@@ -399,7 +399,7 @@ export class Car3DOverlay {
     if (orbitMode) {
       this.smoothOrbitYaw += (orbitYaw - this.smoothOrbitYaw) * Math.min(1, dt * 8.5);
       this.smoothOrbitPitch += (orbitPitch - this.smoothOrbitPitch) * Math.min(1, dt * 8.5);
-      const radius = 8.25 * zoomAdjust;
+      const radius = 8.4 * zoomAdjust;
       const cp = Math.cos(this.smoothOrbitPitch);
       tCamX = Math.sin(this.smoothOrbitYaw) * cp * radius;
       tCamY = Math.max(0.65, Math.sin(this.smoothOrbitPitch) * radius + 0.62);
@@ -409,11 +409,11 @@ export class Car3DOverlay {
       tLookZ = 0;
     } else {
       tCamX = 0;
-      tCamY = THREE.MathUtils.lerp(2.15, 3.55, pitchMix);
-      tCamZ = THREE.MathUtils.lerp(11.2, 10.35, pitchMix) * zoomAdjust;
+      tCamY = THREE.MathUtils.lerp(2.05, 3.25, pitchMix);
+      tCamZ = THREE.MathUtils.lerp(14.8, 14.0, pitchMix) * zoomAdjust;
       tLookX = 0;
-      tLookY = THREE.MathUtils.lerp(1.38, 0.98, pitchMix);
-      tLookZ = -0.8;
+      tLookY = THREE.MathUtils.lerp(1.6, 2.14, pitchMix);
+      tLookZ = 0;
     }
 
     const camLerp = Math.min(1, dt * 6.5);
@@ -429,11 +429,11 @@ export class Car3DOverlay {
 
     this.renderer.render(this.scene, this.camera);
 
-    // Project exact screen coordinates for wet-asphalt reflections & instant zero-cost tap hit-box
+    // Project exact rear-tire ground coordinates for locked wet-asphalt reflections & tap hit-box
     this.carGroup.updateMatrixWorld(true);
-    this.projCenter.set(0, 0, 0.25).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
-    this.projLeft.set(-1.02, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
-    this.projRight.set(1.02, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
+    this.projCenter.set(0, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
+    this.projLeft.set(-0.96, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
+    this.projRight.set(0.96, 0, 1.35).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
     this.projTail.set(0, 0.72, 2.25).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
     this.projTop.set(0, 1.32, 0).applyMatrix4(this.carGroup.matrixWorld).project(this.camera);
 
@@ -447,16 +447,16 @@ export class Car3DOverlay {
     const tailY = toScreenY(this.projTail.y);
     const topY = toScreenY(this.projTop.y);
 
-    this.carBox.minX = Math.min(wheelLX, wheelRX) - 10;
-    this.carBox.maxX = Math.max(wheelLX, wheelRX) + 10;
-    this.carBox.minY = Math.min(topY, baseY) - 14;
-    this.carBox.maxY = Math.max(topY, baseY) + 14;
+    this.carBox.minX = Math.min(wheelLX, wheelRX) - 16;
+    this.carBox.maxX = Math.max(wheelLX, wheelRX) + 16;
+    this.carBox.minY = Math.min(topY, baseY) - 18;
+    this.carBox.maxY = Math.max(topY, baseY) + 18;
 
     return {
       loaded: this.loaded,
       screenX,
       baseY,
-      widthPx: Math.max(120, Math.abs(wheelRX - wheelLX) * 1.05),
+      widthPx: Math.max(96, Math.abs(wheelRX - wheelLX) * 1.04),
       wheelLX,
       wheelRX,
       tailY,
