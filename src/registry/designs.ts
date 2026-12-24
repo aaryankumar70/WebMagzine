@@ -420,7 +420,7 @@ export const DESIGNS: DesignEntry[] = [
     id: 'endless-road',
     issueNumber: '17',
     title: 'Via Solis 17',
-    subtitle: 'Golden-hour wet basalt highway with a real-time 3D WebGL supercar, spinning wheels, 360° orbit mode, and grounded roadside hoardings',
+    subtitle: 'Three-lane golden-hour basalt highway with a 3D Ferrari hero car, fixed-lane SUV/sedan/van/truck/coupe traffic, and grounded roadside hoardings',
     category: '3D & Spatial',
     issue: 'Vol. 03 — Tactile Craft',
     inspiration: 'Sunset Limestone Promenade',
@@ -429,9 +429,9 @@ export const DESIGNS: DesignEntry[] = [
     cardInk: '#f5ede0',
     surfaceBg: 'dark',
     previewMotif: 'endless-road',
-    tags: ['Three.js 3D', 'Endless Road', 'Road Hoardings'],
+    tags: ['Three.js 3D', 'Multi-Lane Traffic', 'Road Hoardings'],
     dependencies: ['three', 'gsap', 'lucide-react'],
-    interactionHint: 'Tap car to stop or resume · Locked straight in center lane · Drag vertically or scroll to cruise · 360° Car to orbit',
+    interactionHint: 'Tap center Ferrari to stop or resume · Outer highway vehicles cruise in fixed lanes · Scroll or drag vertically · 360° Car to orbit',
     loadComponent: () => import('../designs/endless-road'),
     loadSources: async () => [
       {
@@ -443,6 +443,11 @@ export const DESIGNS: DesignEntry[] = [
         filename: 'Car3DOverlay.ts',
         language: 'ts',
         code: (await import('../designs/endless-road/Car3DOverlay.ts?raw')).default,
+      },
+      {
+        filename: 'TrafficVehicles.ts',
+        language: 'ts',
+        code: (await import('../designs/endless-road/TrafficVehicles.ts?raw')).default,
       },
     ],
   },

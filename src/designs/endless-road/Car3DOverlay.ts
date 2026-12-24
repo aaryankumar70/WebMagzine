@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { TrafficFleet } from './TrafficVehicles';
 
 export interface Car3DState {
   travel: number;
@@ -104,6 +105,7 @@ export class Car3DOverlay {
   private wheels: THREE.Object3D[] = [];
   private taillightMats: THREE.MeshStandardMaterial[] = [];
   private shadowMesh: THREE.Mesh;
+  private traffic: TrafficFleet;
   private dracoLoader: DRACOLoader;
   private loaded = false;
   private disposed = false;
@@ -148,10 +150,12 @@ export class Car3DOverlay {
     this.renderer.setClearColor(0x000000, 0);
 
     this.scene = new THREE.Scene();
+    // Distant sunset horizon fog dissolves far-off highway traffic smoothly into dusk sky (zero fog on hero car)
+    this.scene.fog = new THREE.Fog(0x9a6042, 42, 108);
     this.envTex = createSunsetEnvMap(this.renderer);
     this.scene.environment = this.envTex;
 
-    this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 140);
     this.camera.position.set(0, 2.05, 14.8);
 
     // Lightweight golden-hour directional rig (no dynamic per-fragment PointLights for smooth 60fps)
@@ -185,6 +189,10 @@ export class Car3DOverlay {
     this.carGroup.add(this.shadowMesh);
 
     this.scene.add(this.carGroup);
+
+    // Multi-type highway traffic vehicles cruising along fixed outer parallel lanes
+    this.traffic = new TrafficFleet();
+    this.scene.add(this.traffic.group);
 
     // Luxury Via Solis 17 Materials (obsidian-espresso clearcoat, dark carbon trim, champagne alloy, deep ruby LEDs)
     const bodyMat = new THREE.MeshPhysicalMaterial({
@@ -373,6 +381,9 @@ export class Car3DOverlay {
     const isBraking = isStopped || speed < -40;
     const brakeIntensity = isStopped ? 0.9 : isBraking ? Math.min(1, Math.abs(speed) / 360) : 0;
 
+    // Advance outer-lane highway traffic along fixed parallel tracks (hidden during 360° orbit inspection)
+    this.traffic.update(dt, speed, !orbitMode);
+
     // Locked dead-straight in the center lane (zero left/right drift, yaw, or roll)
     const bounce = orbitMode ? 0 : Math.sin(now * 0.022) * 0.01 * speedMag;
     const pitch = orbitMode ? 0 : THREE.MathUtils.clamp(speed * 0.000038, -0.014, 0.012);
@@ -466,6 +477,7 @@ export class Car3DOverlay {
 
   public dispose() {
     this.disposed = true;
+    this.traffic.dispose();
     this.dracoLoader.dispose();
     this.envTex.dispose();
     this.shadowTex.dispose();

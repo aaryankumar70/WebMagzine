@@ -210,8 +210,8 @@ const LOOP_SPAN = 3000;
 const BLOCK_SPACING = 600;
 const Z_MIN = -2550;
 const FOCAL = 470;
-const ROAD_HALF_WORLD = 305;
-const SHOULDER_WORLD = 512;
+const ROAD_HALF_WORLD = 470;
+const SHOULDER_WORLD = 690;
 const GROUND_DROP_LOW = 232;
 const GROUND_DROP_HIGH = 305;
 
@@ -616,12 +616,12 @@ export default function EndlessRoadDesign() {
         rctx.globalAlpha = 1;
       }
 
-      // Twin darker polished tire-wear tracks (wheel ruts) scaled across the two-lane avenue
-      for (const trackFrac of [-0.56, -0.26, 0.26, 0.56]) {
+      // Twin darker polished tire-wear tracks centered across all 3 fixed highway lanes
+      for (const trackFrac of [-0.74, -0.5, -0.14, 0.14, 0.5, 0.74]) {
         const tx1 = vpX + topW * trackFrac;
         const tx2 = vpX + botW * trackFrac;
-        rctx.strokeStyle = 'rgba(6, 4, 2, 0.34)';
-        rctx.lineWidth = 22;
+        rctx.strokeStyle = 'rgba(6, 4, 2, 0.3)';
+        rctx.lineWidth = 18;
         rctx.beginPath();
         rctx.moveTo(tx1, topY);
         rctx.lineTo(tx2, h);
@@ -677,43 +677,47 @@ export default function EndlessRoadDesign() {
         rctx.stroke();
       }
 
-      // Weathered painted outer fog lines (solid warm-ivory shoulder markings)
-      rctx.strokeStyle = 'rgba(242, 224, 192, 0.48)';
+      // Weathered painted outer fog lines (solid warm-ivory shoulder markings framing all 3 lanes)
+      rctx.strokeStyle = 'rgba(242, 224, 192, 0.5)';
       rctx.lineWidth = 2.6;
-      for (const side of [-0.88, 0.88]) {
+      for (const side of [-0.94, 0.94]) {
         rctx.beginPath();
         rctx.moveTo(vpX + topW * side, topY);
         rctx.lineTo(vpX + botW * side, h);
         rctx.stroke();
       }
 
-      // Foreshortened trapezoidal amber-brass center lane dashes + reflective cat's-eye studs
-      for (let i = 0; i < 14; i++) {
-        const z0 = wrapDepth(-2550 + i * (LOOP_SPAN / 14) + travel);
-        const z1 = Math.min(390, z0 + 96);
-        if (z1 <= z0 + 4) continue;
-        const p0 = FOCAL / Math.max(80, FOCAL - z0);
-        const p1 = FOCAL / Math.max(80, FOCAL - z1);
-        const y0 = horizonY + groundDrop * p0;
-        const y1 = horizonY + groundDrop * p1;
-        const hw0 = Math.max(1.2, 4.4 * p0);
-        const hw1 = Math.max(1.5, 4.4 * p1);
-        const alpha = z0 < -2150 ? Math.max(0, (z0 + 2550) / 400) : z0 > 240 ? Math.max(0, 1 - (z0 - 240) / 140) : 1;
+      // Dual foreshortened amber-brass dashed lane dividers separating Left, Center, and Right fixed lanes
+      for (const dividerFrac of [-0.325, 0.325]) {
+        for (let i = 0; i < 14; i++) {
+          const z0 = wrapDepth(-2550 + i * (LOOP_SPAN / 14) + travel);
+          const z1 = Math.min(390, z0 + 96);
+          if (z1 <= z0 + 4) continue;
+          const p0 = FOCAL / Math.max(80, FOCAL - z0);
+          const p1 = FOCAL / Math.max(80, FOCAL - z1);
+          const y0 = horizonY + groundDrop * p0;
+          const y1 = horizonY + groundDrop * p1;
+          const cx0 = vpX + ROAD_HALF_WORLD * dividerFrac * p0;
+          const cx1 = vpX + ROAD_HALF_WORLD * dividerFrac * p1;
+          const hw0 = Math.max(1.0, 3.6 * p0);
+          const hw1 = Math.max(1.2, 3.6 * p1);
+          const alpha = z0 < -2150 ? Math.max(0, (z0 + 2550) / 400) : z0 > 240 ? Math.max(0, 1 - (z0 - 240) / 140) : 1;
 
-        rctx.fillStyle = `rgba(232, 192, 128, ${(0.82 * alpha).toFixed(3)})`;
-        rctx.beginPath();
-        rctx.moveTo(vpX - hw0, y0);
-        rctx.lineTo(vpX + hw0, y0);
-        rctx.lineTo(vpX + hw1, y1);
-        rctx.lineTo(vpX - hw1, y1);
-        rctx.closePath();
-        rctx.fill();
+          rctx.fillStyle = `rgba(232, 192, 128, ${(0.8 * alpha).toFixed(3)})`;
+          rctx.beginPath();
+          rctx.moveTo(cx0 - hw0, y0);
+          rctx.lineTo(cx0 + hw0, y0);
+          rctx.lineTo(cx1 + hw1, y1);
+          rctx.lineTo(cx1 - hw1, y1);
+          rctx.closePath();
+          rctx.fill();
 
-        // Tiny recessed brass cat's-eye reflector glint
-        rctx.fillStyle = `rgba(255, 240, 200, ${(0.65 * alpha).toFixed(3)})`;
-        rctx.beginPath();
-        rctx.arc(vpX, y0 + 2, Math.max(0.8, 1.8 * p0), 0, Math.PI * 2);
-        rctx.fill();
+          // Subtle recessed brass cat's-eye reflector glint
+          rctx.fillStyle = `rgba(255, 240, 200, ${(0.58 * alpha).toFixed(3)})`;
+          rctx.beginPath();
+          rctx.arc(cx0, y0 + 2, Math.max(0.7, 1.5 * p0), 0, Math.PI * 2);
+          rctx.fill();
+        }
       }
 
       // Road-aligned headlight beams & wet crimson taillight reflections synced to exact 3D wheel projection
@@ -809,7 +813,7 @@ export default function EndlessRoadDesign() {
         const baseZ = -2400 + i * (LOOP_SPAN / 6);
         const z = wrapDepth(baseZ + travel);
         const p = FOCAL / Math.max(95, FOCAL - z);
-        const halfSpan = Math.min(w * 0.62, 318 * p);
+        const halfSpan = Math.min(w * 0.72, 478 * p);
         const botY = horizonY + groundDrop * p;
         const poleH = Math.max(30, 215 * p);
         let alpha = 0.72;
